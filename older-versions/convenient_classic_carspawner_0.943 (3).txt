@@ -1,0 +1,2743 @@
+@name Convenient Classic Carspawner 0.943
+
+#Set your preferred display model here. This will change the default model, too.
+
+@model models/magtrains/trucks/barber_s2_phx.mdl
+#@model models/magtrains/trucks/barber_s2_rsg.mdl
+#@model models/joe/bogies/2ft_2.mdl
+
+#Constants (cannot be changed after first())
+@persist QUOTA HIDECHAT SAFEMODE NOPRNT LOADVAL MAX WEIGHTMUL LOADCHANCE INFOPERMODEL DELT FUNC INFOPERWEATHER TXCLRSPD DISPLAYTAGS STACKSIZE FIVEFOOT ENDC TOOLONG SCINT SPWNBHVIOR FUNMODE VISIBLESCAN
+@persist [MODELS TAGDATA DEFAULTAGS BOGIES]:table [WEATHERING COLORS TRNTYPS TAGOVERRIDES]:array [TXCLR]:vector2 [VERSION DATAVER]:string 
+
+#Normal Vars
+@persist SetAng OldOffset OldHead Gauge Railhead SCSpeed Hue SCTrav Chew Tag1 Tag2 Time Taglist ID TotalTrainLength TotalTrainWeight Same RopeID SCLength SCProc ForeOffset 
+@persist LyrC LyrX LyrY LyrZ Phase NoDef MdlTag TagCount TagsBefore Flag Spacer RandT Loaded StartID Valids
+@persist [PoolTrack TagStr Forced Mode]:string
+@persist [Tags Spawned Insert Instr BogieData AddModels SCGraph]:table
+@persist [Print CarTs Buffer TrainType TgKys CommandStack]:array  
+@persist [Head LastBogie SCP]:entity 
+@persist [SetPos SCEndPos SCLast]:vector
+@persist [SCEndAng]:angle
+
+#Outputs (for debugging)
+@outputs Phase LyrC LyrX LyrY LyrZ Chew TotalTrainLength ForeOffset SCProc SCTrav RandT Top:string SCP:entity Head:entity LSCC
+
+#[
+If you're seeing this from the Github page, here's some instructions on how to install the E2:
+
+1: Select the RAW option on the right. This will take you to a blank page with the script on it.
+
+2: Right-click the screen and select "Save As". Save the file to your downloads as the default name.
+
+3: Move that text file to steamapps/common/garrysmod/garrysmod/data/expression2.
+
+4: Click "Refresh" on the E2 tool sidebar interface in Garry's Mod.
+
+5: Find the file by searching "carspawner" or some other keyword in the e2 search bar.
+
+6: Double click on the file to open it, then click the X at the top-right to close the window.
+
+7: Left-click between the rails you want to spawn on, and the chip will align itself to the track.
+
+8: Done! Follow the ingame tutorial after you've placed the chip for usage and how-to's.
+  ___________           
+ |  _______  |  
+ |_| _____ |_|                        _            _       
+    /  __ \                          (_)          | |      
+    | /  \/ ___  _ ____   _____ _ __  _  ___ _ __ | |_     
+    | |    / _ \| '_ \ \ / / _ \ '_ \| |/ _ \ '_ \| __|    
+    | \__/\ (_) | | | \ V /  __/ | | | |  __/ | | | |_                                                     
+     \____/____/|_| |_|\_/ \___|_| |_|_|\___|_| |_|\__|      
+    /  __ \ |             (_)                    
+    | /  \/ | __ _ ___ ___ _  ___                
+    | |   | |/ _` / __/ __| |/ __|               
+    | \__/\ | (_| \__ \__ \ | (__                
+     \____/_|\__,_|___/___/_|\___|                                                                                                                                        
+    /  __ \                                                  
+    | /  \/ _  _ _ __ ___ _ __   __ ___      ___ __   ___ _ __ 
+    | |    / _` | '__/ __| '_ \ / _` \ \ /\ / / '_ \ / _ \ '__|
+    | \__/\ (_| | |  \__ \ |_) | (_| |\ V  V /| | | |  __/ |   
+  _  \____/\__,_|_|  |___/ .__/ \__,_| \_/\_/ |_| |_|\___|_|   
+ | |_______| |           | |                                   
+ |___________|           |_|                                   
+           
+Welcome to the Convenient, Classic Carspawner! This E2 is the next generation in car spawning technologies, allowing the user to spawn many styles of train, pre-detailed, and in an intuitive manner.
+
+Type ".help" in chat for a guide on how to use the E2. It will show you through all you need to know on running this E2.
+
+
+Not much of a description here. If you want more, bug me on Discord or Steam.
+
+Made by Sir Metaladon:  https://steamcommunity.com/profiles/76561198077247660/
+
+]#
+
+if(dupefinished()){reset()}
+
+if(first()){
+    
+    #Here's some settings for those who are so inclined:
+    
+    WEIGHTMUL = 0.5 #The modifier on the weight of cars spawned by the chip. 1 is the default, spawning cars that average ~100 tons (average loaded weight IRL). 0.75 would reduce that average to 75 tons. 
+    
+    LOADCHANCE = 0.6 #Chance the car will be loaded (heavier). Default is 0.6, or 60% chance, since railroads often re-load cars on the return trip. Loaded cars are usually 3 or 4 times heavier than empty cars.
+    
+    LOADVAL = 0.5 #What quantity of total weight of the car is determined by the load. Lower values mean less overal variance between loaded and unloaded cars. Default is 1.
+    
+    NOPRNT = 0 #If 1, the E2 will not output any messages. 1 to disable messages, 0 to enable. Default is 0.
+    
+    DISPLAYTAGS = 0 #If 1, the system will display tags after it finishes searching.
+    
+    VISIBLESCAN = 0 #If 1, the scanner bogie is visible when scanning.
+    
+    SAFEMODE = 0 #If 1, all processes will be limited by perf(), which is more stable on servers with a low tick quota but will also make the E2 significantly slower. Reccomended 0.
+    
+    SPWNBHVIOR = 1 #If 0, the system will spawn cars in a straight line with no collision checks. If 1, the system will follow the rails check for valid placement. Reccomended 1.
+    
+    STACKSIZE = 15 #This var controls how much cars of the same type clump together. Higher values means more, longer strings of the same car type. Default 15.
+    
+    #[Here's where you add your own custom cars, if you feel like it.
+    
+    Key:
+    
+    1: Model Name (the full path)
+    2: Weighted chance to spawn (5 is uncommon, 100 will spawn in droves)
+    3: Tags (typically having a country, type, load status, kind, manifest/unitfreight, detail level, modeler, era(s), and bogie type)
+    4: Car placement data
+     4a: Length from bogie mount to bogie mount (in inches)
+     4b: Vertical offset (from the 0 point of the chosen bogie)
+     4c: Rotation offset (for cars like Grove's that spawn 90 degrees rotated)
+     4d: Extra coupler space (in inches)
+    5: Submaterials (numbers are paired, the first number in the pair determines what mat to apply, and the second determines what ID to apply to)
+     1st Submat number is laid out like this:
+     1: Main
+     2: Secondary
+     3: Frame
+     4: Wood (for flatcars)
+     5: Black (for roofing)
+     6: Shiny (for roofing)
+     7: Coal (for coal cars)
+     8: Reflector (for tankers)
+    6: Coloration (each slot determines the # chance for that color to be used on the car)
+     Colors are laid out like this:
+     1: Red
+     2: Orange
+     3: White
+     4: Yellow
+     5: Green
+     6: Blue
+     7: Black
+     8: Gray
+     9: Aluminum (for unpainted aluminum hoppers)
+     10: Wood (for early wooden cars)
+     11: Tuscan (unique from red with less saturation)
+     12: PC Green (unique to PC cars)
+     13: NSW Brown (for NSW cars)
+    7: Skin (2 numbers for maximum and minimum skin value)
+    8: Bodygroups (array containing vectors, each vector randomises 1 bodygroup)
+     8a: What bodygroup ID to change
+     8b: Minimum value
+     8c: Maximum value
+    9: Weight (in tons)
+    
+    ]#
+    
+    AddModels = table(
+    
+        "models/magtrains/boxcar_50.mdl",5,"usamerican general_boxcar_nonhigh invisiload freight manifest new hdetail mow magnum 1970s 1980s 1990s 2000s 2010s 2020s",
+        vec4(224*2,0,0,0),array(1,5,2,7,3,1),array(3,2,1,10,2,4,1,2,0,0,25),vec2(0,0),array(vec(1,0,3),vec(2,0,2),vec(3,0,2),vec(4,0,2)),100,
+        "models/magtrains/boxcar_50.mdl",5,"usamerican general_boxcar_nonhigh invisiload freight manifest new hdetail mow magnum 1970s 1980s 1990s 2000s 2010s 2020s",
+        vec4(224*2,0,0,0),array(1,5,2,7,3,1),array(3,2,1,10,2,4,1,2,0,0,25),vec2(0,0),array(vec(1,0,3),vec(2,0,2),vec(3,0,2),vec(4,0,2))
+        
+    )
+    
+    #NO TOUCHING BEYOND THIS POINT
+
+    #Weathering presets, in order from least to most weathered
+    
+    WEATHERING = array(
+        
+        "models/proppertextures/acrylic","sprops/trans/lights/light_plastic","models/proppertextures/enamel_black","phoenix_storms/wood_dome","models/proppertextures/acrylic_black","models/proppertextures/aluminum","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "wtp/paint_2","sprops/trans/lights/light_plastic","models/proppertextures/enamel_black","phoenix_storms/wood_dome","models/proppertextures/acrylic_black","models/proppertextures/aluminum","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "models/proppertextures/acrylic","sprops/textures/sprops_metal5","models/proppertextures/enamel_black","phoenix_storms/wood_dome","models/proppertextures/acrylic_black","models/proppertextures/aluminum","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "wtp/paint_2","sprops/textures/sprops_metal5","models/proppertextures/enamel_black","phoenix_storms/wood_dome","models/proppertextures/acrylic_black","models/proppertextures/aluminum","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        
+        "sprops/trans/lights/light_plastic","phoenix_storms/concrete1","icegt/loco/ice_trainmetal_black","models/props_gulch/woodshelf008a","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "sprops/textures/sprops_metal5","sprops/textures/sprops_metal1","icegt/loco/ice_trainmetal_black","models/props_gulch/woodshelf008a","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "sprops/trans/lights/light_plastic","sprops/textures/sprops_metal1","icegt/loco/ice_trainmetal_black","models/props_gulch/woodshelf008a","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        "sprops/textures/sprops_metal5","phoenix_storms/concrete1","icegt/loco/ice_trainmetal_black","models/props_gulch/woodshelf008a","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/proppertextures/acrylic_gold",
+        
+        "wtp/metal_2","wtp/metal_5","icegt/loco/ice_trainmetal_black","models/props_forest/sawmill_wood","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_darkgrey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "wtp/metal_2","wtp/metal_5","icegt/loco/ice_trainmetal_black","models/props_forest/sawmill_wood","models/props_gulch/tinycars/tc_darkgray","icegt/loco/ice_trainmetal_darkgrey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        
+        "models/props_gulch/tinycars/tc_colorable","sprops/textures/sprops_metal3","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "models/props_gulch/tinycars/tc_colorable","models/props_c17/metalladder001","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "sprops/textures/sprops_metal2","sprops/textures/sprops_metal3","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "sprops/textures/sprops_metal2","models/props_c17/metalladder001","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "wtp/metal_5","sprops/textures/sprops_metal3","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold",
+        "wtp/metal_5","models/props_c17/metalladder001","models/props_gulch/tinycars/tc_darkgray","models/props_forest/sawmill_wood","sprops/trans/misc/ls_m1","icegt/loco/ice_trainmetal_grey","models/magtrains/coal","models/props_gulch/tinycars/tc_gold"
+        
+    )
+    
+    INFOPERWEATHER = 8 #How many strings per preset
+    
+    #Color presets
+    
+    COLORS = array(    
+        
+        vec(-2.5,0.6,0.25),vec(8,0.1,0.02), #RED 1 
+        vec(18,0.6,0.35),vec(28,0.1,0.05), #ORANGE 2 
+        vec(-2.5,0.1,0.8),vec(240,0.1,0.15), #WHITE 3 
+        vec(42.5,0.62,0.47),vec(47.5,0.06,0.03), #YELLOW 4
+        vec(75,0.35,0.3),vec(125,0.1,0.05), #GREEN 5  
+        vec(190,0.35,0.3),vec(230,0.15,0.1),  #BLUE 6 
+        vec(-2.5,0.02,0.17),vec(47.5,0.02,0.03), #BLACK 7 
+        vec(-2.5,0.02,0.4),vec(47.5,0.02,0.1), #GREY - 8
+        vec(40,0.1,0.4),vec(55,0.025,0.125), #ALUMINUM - 9
+        vec(-2.5,0.25,0.35),vec(30,0.15,0.05), #WOOD - 10
+        vec(-2.5,0.3,0.3),vec(10,0.1,0.02), #TUSCAN - 11
+        vec(155,0.4,0.5),vec(160,0.07,0.03), #PC GREEN - 12
+        vec(15,0.25,0.27),vec(20,0.1,0.02), #NSW BROWN - 13
+        vec(-2,0.25,0.45),vec(2,0.08,0.03) #ORE PINK - 14
+        
+    )
+    
+    #Tag Attributes
+    
+    TAGDATA = table(
+        
+        #Type of Car
+        array("general_boxcar_highcube","appliance_boxcar_highcube","autoparts_boxcar_highcube","general_boxcar_nonhigh", 
+            "scrap_gondola","woodchips_gondola","hematite_ore_gondola","magnetite_ore_gondola","generic_ore_gondola","general_gondola","steel_gondola","water_tanker","coal_gondola","sand_gondola","gravel_gondola","trash_gondola",
+            "general_tanker","ethanol_tanker","lpg_tanker","chemical_tanker","oil_tanker",
+            "coal_hopper","grain_hopper","cement_hopper","aggregate_hopper","generic_ore_hopper","taconite_ore_hopper","gravel_hopper","sand_hopper","dolomite_hopper","potash_hopper",
+            "airslide_hopper_sugar","airslide_hopper_flour","pressuredifferentialpd_hopper_flour","pressuredifferentialpd_hopper_clay",
+            "log_flatcar","wood_flatcar","general_flatcar","heavy_flatcar","general_flatcar_bulkhead","trash_flatcar","tofc_flatcar","steel_flatcar","container_flatcar","coilcar",
+            "centerbeam_flatcar_wood","centerbeam_flatcar_steel","centerbeam_flatcar_frames","centerbeam_flatcar_ties",
+            "single_wellcar_40ft","single_wellcar_48ft","single_wellcar_53ft","icereeferrefridgerator",
+            "trilevel_open_autorack","bilevel_open_autorack","bilevel_closed_autorack",
+            "anytype","caboose","stock","sulfur_gondola"), 
+            
+        #Era of Car
+        array("2020s","2010s","2000s","1990s","1980s","1970s","1960s","1950s","1940s","1930s","1920s","1910s","1900s","preera","anytime"),
+        
+        #Who made it?
+        array("metaladon","gsgrove","magnum","union","joeconqueror","monkatraz","goomz","daylight","jazzie","anyone991","anyone","laz","priority","akandr","hanksabutt","reverendv92","linnie","westausman98","titus","armystuntman","bobster"),
+        
+        #Type of Suspension
+        array("new","old","anysuspension"),
+        
+        #Catergory of Car
+        array("manifest","unitfreight","mow","buffer","freight","dummy","anykind","caboose","testing"),
+        
+        #Stability of Car
+        array("janky","functional"),
+        
+        #Detail Level
+        array("hdetail","mdetail","ldetail","anydetail","sdetail","mstsports"),
+        
+        #Locale of Car
+        array("usamerican","ussrussian","european","anywhere","nswaustralianz","britishuk"),
+        
+        #Utility Tags
+        array("nodef","debug","mdltag"),
+        
+        #Load Tags
+        array("empty","loaded","invisiload"),
+        
+        #Model Tags (automatically filled by the E2)
+        array()
+        
+    )
+    
+    TAGOVERRIDES = array(
+    
+        "anytype",
+        "anytime",
+        "anyone",
+        "",
+        "anykind",
+        "",
+        "anydetail",
+        "anywhere"
+        
+    )
+    
+    TRNTYPS = array(
+    
+        "scrap_gondola general_gondola steel general_flatcar_bulkhead coilcar",
+        "wellcar tofc container",
+        "autorack",
+        "log_flatcar woodchip",
+        "aggregate gravel sand",
+        "flour sugar",
+        "cement clay",
+        "lpg chemical",
+        "trash",
+        "general_boxcar"
+        
+    )
+    
+    DEFAULTAGS = table(
+    
+        array(), #Type of car
+        array("1980s"), #Era of car
+        array(), #Who made it
+        array(), #Suspension type
+        array("freight"), #Catergory of car
+        array(), #Stability of car
+        array("mdetail","hdetail","sdetail"), #Detail level
+        array("usamerican"), #Country
+        array()
+        
+    )
+    
+    # The default tags are Era = "80s", Catergory = "freight", Detail level = "mdetail, hdetail" and Country = "usamerican"
+    
+    AddMDL = ""
+        
+    VERSION = "0.943"
+    
+    #include "carspawner_data"
+    
+    if(DATAVER != "0.95"){printColor(vec(225,30,30),"Incorrect carspawner data pack! Make sure carspawner_data is in the main E2 folder, and is up to date with version "+VERSION+".")}
+    
+    TAGDATA[11,array] = AddMDL:explode(" ")
+
+    BOGIES = table()
+    
+    BOGIES["magphx",table] = table("models/magtrains/trucks/barber_s2_phx.mdl",           26,44,0,vec(90,65,55),"magnum new",array(),array(1,"models/props_gulch/tinycars/tc_colorable",2,"models/props_gulch/tinycars/tc_colorable",6,"models/props_gulch/tinycars/tc_lightgray",7,"models/proppertextures/wheel",9,"models/proppertextures/wheel"))
+    BOGIES["magrsg",table] = table("models/magtrains/trucks/barber_s2_rsg.mdl",           26,44,0,vec(90,65,55),"magnum new",array(),array(1,"models/props_gulch/tinycars/tc_colorable",2,"models/props_gulch/tinycars/tc_colorable",5,"models/props_gulch/tinycars/tc_lightgray",6,"models/proppertextures/wheel",8,"models/proppertextures/wheel"))
+    BOGIES["magold",table] = table("models/magtrains/freightbogey2.mdl",                  44,44,0,vec(90,65,55),"magnum old phx",array(),array(1,"models/proppertextures/wheel",2,"models/proppertextures/wheel",3,"models/props_gulch/tinycars/tc_colorable"))
+    BOGIES["rus5ft",table] = table("models/akandr/russian/bogie/cnii_hz_5ft.mdl",         34,57.5,90,vec(90,65,55),"",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/props_gulch/tinycars/tc_lightgray",4,"models/proppertextures/wheel",5,"models/proppertextures/wheel"))
+    BOGIES["rusphx",table] = table("models/akandr/russian/bogie/cnii_hz_phx.mdl",         34,57.5,90,vec(90,65,55),"",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/props_gulch/tinycars/tc_lightgray",4,"models/proppertextures/wheel",5,"models/proppertextures/wheel"))
+    BOGIES["rusrsg",table] = table("models/akandr/russian/bogie/cnii_hz_rsg.mdl",         34,57.5,90,vec(90,65,55),"",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/props_gulch/tinycars/tc_lightgray",4,"models/proppertextures/wheel",5,"models/proppertextures/wheel"))
+    BOGIES["archrsg",table] =table("models/joe/bogies/arch_bar_truck_2.mdl",              27,44,0,vec(90,65,55),"rsg",array(),array(1,"models/props_gulch/tinycars/tc_darkgray",4,"models/props_gulch/tinycars/tc_colorable",5,"models/proppertextures/wheel",6,"models/proppertextures/wheel",8,"models/proppertextures/wheel",10,"models/proppertextures/wheel"))
+    BOGIES["archphx",table] =table("models/joe/bogies/bogie_1.mdl",                       19,44,90,vec(90,65,55),"phx",array(),array(1,"models/props_gulch/tinycars/tc_colorable",2,"models/props_gulch/tinycars/tc_colorable",4,"models/props_gulch/tinycars/tc_darkgray"))
+    BOGIES["preerarsg",table]=table("models/joe/bogies/wood_beam_truck.mdl",              32,32,90,vec(90,65,55),"preera",array(),array(3,"models/props_gulch/tinycars/tc_darkgray",4,"models/props_gulch/tinycars/tc_colorable",5,"models/props_gulch/tinycars/tc_colorable",7,"models/props_gulch/tinycars/tc_colorable"))
+    BOGIES["joe2ft",table] = table("models/joe/bogies/2ft_2.mdl",                         -4,20,0,vec(90,65,55),"3ft",array(),array(1,"models/props_gulch/tinycars/tc_colorable",6,"models/props_gulch/tinycars/tc_lightgray",7,"models/props_gulch/tinycars/tc_lightgray"))
+    BOGIES["gsgrsg33",table] = table("models/gsgtrainprops/parts/trucks/barber_s2_33in.mdl",26,44,90,vec(255),"grove rsg",array(),array())
+    BOGIES["gsgphx33",table] = table("models/gsgtrainprops/parts/trucks/barber_s2_33in_phx.mdl",26,44,90,vec(255),"grove",array(),array())  
+    BOGIES["gsgrsg36",table] = table("models/gsgtrainprops/parts/trucks/barber_s2hd_36in.mdl",26,44,90,vec(255),"grove rsg",array(),array())
+    BOGIES["gsgphx36",table] = table("models/gsgtrainprops/parts/trucks/barber_s2hd_36in_phx.mdl",26,44,90,vec(255),"grove",array(),array())   
+    BOGIES["gsgrsg28",table] = table("models/gsgtrainprops/parts/trucks/barber_s2_28in.mdl",22,37,90,vec(255),"grove rsg",array(),array())
+    BOGIES["gsgphx28",table] = table("models/gsgtrainprops/parts/trucks/barber_s2_28in_phx.mdl",22,37,90,vec(255),"grove",array(),array())  
+    BOGIES["gsgrsgleaf",table] = table("models/gsgtrainprops/parts/trucks/barber-bettendorf.mdl",26,44,90,vec(255),"grove rsg leaf",array(),array())
+    BOGIES["gsgphxleaf",table] = table("models/gsgtrainprops/parts/trucks/barber-bettendorf_phx.mdl",26,44,90,vec(255),"grove leaf",array(),array())  
+    BOGIES["coachphx",table]=table("models/magtrains/coachbogie1.mdl",                    20,44,0,vec(90,65,55),"magnum old",array(),array(1,"models/proppertextures/wheel",3,"models/props_gulch/tinycars/tc_colorable"))
+    BOGIES["nsw2cmphx",table]=table("models/bogies/bogie_2cm_phx.mdl",                    18,42,90,vec(90,65,55),"linnie austrailian",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/proppertextures/wheel",4,"models/proppertextures/wheel"))
+    BOGIES["nsw2cmrsg",table]=table("models/bogies/bogie_2cm_tp3.mdl",                    18,42,90,vec(90,65,55),"linnie rsg austrailian",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/proppertextures/wheel",4,"models/proppertextures/wheel"))
+    BOGIES["uky25cphx",table]=table("models/bobsters_trains/uk/bogies/y25c.mdl",          50,55,90,vec(90,65,55),"",array(),array(1,"models/props_gulch/tinycars/tc_colorable",3,"models/proppertextures/wheel",2,"models/proppertextures/wheel",5,"models/proppertextures/wheel"))
+    
+    FIVEFOOT = 0
+    
+    #General Functions
+    
+    function number safe(){ #Is the E2 clear to progress, or are we out of processing time?
+        
+        if(SAFEMODE){
+            
+            return minquota() > QUOTA & perf()
+            
+        }else{
+        
+            return minquota() > QUOTA
+            
+        }
+        
+        
+        
+    }
+    
+    function playsound(Str:string){
+        
+        soundStop(3)
+        
+        if(Str == "err"){
+            
+            owner():soundPlay(3,100,"buttons/button11.wav",0)
+            soundVolume(3,0.3)
+            soundStop(2)
+            
+        }elseif(Str == "ding"){
+        
+            owner():soundPlay(3,100,"buttons/bell1.wav",0)
+            soundVolume(3,0.3)
+            
+        }elseif(Str == "spawn"){
+        
+            owner():soundPlay(3,100,"buttons/blip2.wav",0)
+            soundVolume(3,0.3)
+            
+        }elseif(Str == "nope"){
+        
+            owner():soundPlay(3,100,"buttons/combine_button_locked.wav",0)
+            
+        }elseif(Str == "remove"){
+            
+            owner():soundPlay(3,100,"buttons/button19.wav",0)
+            soundVolume(3,0.3)
+            
+        }elseif(Str == "space"){
+        
+            owner():soundPlay(3,100,"buttons/lever2.wav",0)
+            soundVolume(3,0.2)
+            
+        }elseif(Str == "kill"){
+        
+            owner():soundPlay(3,100,"buttons/lever4.wav",0)
+            soundVolume(3,0.2)
+            
+        }elseif(Str == "hmm"){
+        
+            owner():soundPlay(3,100,"buttons/button16.wav",0)
+            
+        }elseif(Str == "done"){
+        
+            owner():soundPlay(3,100,"buttons/button14.wav",0)
+            soundVolume(3,0.3)
+            soundStop(2)
+            
+        }
+        
+    }
+    
+    function number metafind(Str1:string,Str2:string,Nclusive){ #For space-explode Str2, find matches in Str1. Nclusive switches between "and" or "or" behavior
+        
+        N = 1
+        
+        for(X = 1,Str2:explode(" "):count()){
+            
+            if(!Str1:find(Str2:explode(" ")[X,string])){N = 0}elseif(Nclusive){return 1}
+            
+        }
+        
+        return N
+        
+    }
+    
+    function vector flat(V:vector){ #Returns a flattened vector along the Z axis
+            
+        return vec(V:x(),V:y(),0)
+        
+    }
+    
+    function number metacount(T:table){ #Count every item in every array in a table
+        
+        local O = 0
+        
+        for(X = 1, 10){
+            
+            O = O + T[toString(X),array]:count()
+            
+        }
+        
+        return O
+        
+    }
+    
+    function string list(T:table){ #Collect every item in every array in a table into a string
+        
+        local O = ""
+        
+        for(X = 1, 10){
+            
+            for(Y = 1, T[toString(X),array]:count()){
+            
+                O = O + T[toString(X),array][Y,string] + " "
+                
+            }
+            
+        }
+        
+        return O:trim()
+        
+    }
+    
+    function array prunekeys(Ar:table){
+        
+        Out = array()
+        Ky = Ar:keys()
+        
+        for(X = 1, Ky:count()){
+            
+            if(Ar[Ky[X,string],array]:count()){
+                
+                if(Ky[X,string] == "1" | Ky[X,string] == "2"){
+                    Out:insertString(1,Ky[X,string])
+                }elseif(Ky[X,string] != "9"){
+                    Out:pushString(Ky[X,string])
+                }
+                
+            }
+            
+        }
+        
+        return Out
+        
+    }
+    
+    function vector toRGB(HSL:vector){ #Converts HSL to RGB
+        
+        local Sat = HSL:y()
+        local Light = HSL:z()
+        
+        local Chr = (1 - abs(2 * Light - 1)) * Sat
+        local H = HSL:x()/60
+        local MID =(1 - abs(H % 2 - 1)) * Chr
+        
+        if(H < 1){R = Chr, G = MID,B = 0
+        }elseif(H < 2){R = MID,G = Chr, B = 0
+        }elseif(H < 3){R = 0,G = Chr,B = MID
+        }elseif(H < 4){R = 0,G = MID,B = Chr
+        }elseif(H < 5){R = MID,G = 0,B = Chr
+        }elseif(H < 6){R = Chr,G = 0,B = MID
+        }else{R = 255,G = 255,B = 255}
+        
+        local M = Light - Chr/2
+        return vec(R+M,G+M,B+M)*255
+    
+    }
+    
+    function printS(In:string){ #Processes long strings into Print:array format
+        
+        In = "[CCC] " +In
+        Width = 75
+        
+        if(!NOPRNT){
+        
+            if(In:length() > Width){
+                
+                A = In:explode("\n")
+                Aa = array()
+                P = ""
+                
+                for(X = 1,A:count()){ 
+                    
+                    Aa = A[X,string]:explode(" ")
+                    
+                    for(Y = 1,Aa:count()){
+                        
+                        if((P +Aa[Y,string] + " "):length() <= Width){
+                            
+                            P = P + Aa[Y,string] + " "
+                            
+                        }else{
+                        
+                            if(P:trim() != ""){
+                                
+                                Print = Print:add(array(P))
+                                
+                            }
+                            
+                            P = Aa[Y,string]+" "
+                            
+                        }
+                        
+                    }
+                    
+                    if(P != ""){
+                        
+                        Print = Print:add(array(P))
+                        P = ""
+                        
+                    }
+                    
+                }
+                
+            }else{
+            
+                Print = Print:add(array(In))
+                
+            }
+            
+        }
+        
+    }
+    
+    function takelog(Str:string){
+        
+        local O = 
+        
+        "SetAng: "+SetAng+"\nOldOffset: "+OldOffset+"\nGauge: "+Gauge+"\nRailhead: "+Railhead+"\nSCSpeed: "+SCSpeed+"\nHue: "+round(Hue)+"\nSCTrav: "+round(SCTrav)+"\nChew: "+Chew+"\nTag1: "+Tag1+"\nTag2: "+Tag2+"\nTime: "+Time+"\n"+
+        "TotalTrainLength: "+round(TotalTrainLength)+"\nTotalTrainWeight: "+round(TotalTrainWeight)+"\nID: "+ID+"\n"+
+        "Same: "+Same+"\nRopeID: "+RopeID+"\nSCLength: "+SCLength+"\nSCProc: "+SCProc+"\nForeOffset: "+ForeOffset+"\nLyrC: "+LyrC+"\nLyrX: "+LyrX+"\nLyrY: "+LyrY+"\nLyrZ: "+LyrZ+"\nPhase: "+Phase+"\nNoDef: "+NoDef+"\n"+
+        "MdlTag: "+MdlTag+"\nTagCount: "+TagCount+"\nTagsBefore: "+TagsBefore+"\nFlag: "+Flag+"\nSpacer: "+Spacer+"\nRandT: "+RandT+"\nLoaded: "+Loaded+"\nStartID: "+StartID+"\n"+
+        "PoolTrack: "+PoolTrack+"\nTagStr: "+TagStr+"\nForced: "+Forced+"\nMode: "+Mode+"\n"+
+        
+        "SetPos: "+round(SetPos)+"\nSCEndPos: "+round(SCEndPos)+"\nSCLast: "+round(SCLast)+"\nSCEndAng: "+round(SCEndAng)+"\n"+
+        
+        
+        "Head: "+round(Head:pos())+" "+round(Head:angles())+" "+Head:model()+"\n"+
+        "SCP: "+round(SCP:pos())+" "+round(SCP:angles())+" "+SCP:model()+"\n"+
+        "LastBogie: "+round(LastBogie:pos())+" "+round(LastBogie:angles())+" "+LastBogie:model()+"\n"
+        
+        for(X = 1,CommandStack:count()){
+            
+            O = O + CommandStack[X,string]+"\n"
+            
+        }
+        
+        fileWrite(">e2shared/ccc_error_log_"+Str+".txt",O)
+        
+        #[
+        printTable(Tags)
+        printTable(Spawned)
+        printTable(Insert)
+        printTable(Instr)
+        printTable(BogieData)
+        printTable(AddModels)
+        printTable(SCGraph)
+        
+        print("CarTs",CarTs)
+        print("Buffer",Buffer)
+        print("TrainType",TrainType)
+        print("TgKys",TgKys)
+        print("SCGraph1",SCGraph[1,array])
+        
+        printS(O)]#
+        
+    }
+    
+    
+    #Carspawner Functions
+    
+    function validate(V1:vector,A1:angle,V2:vector,A2:angle,V3:vector,A3:angle){
+        
+        local Ar = array(V1:x(),V1:y(),V1:z(),V2:x(),V2:y(),V2:z(),V3:x(),V3:y(),V3:z(),A1:pitch(),A1:yaw(),A1:roll(),A2:pitch(),A2:yaw(),A2:roll(),A3:pitch(),A3:yaw(),A3:roll())
+        
+        for(X = 1,Ar:count()){
+            
+            if(isnan(Ar[X,number]) | isinf(Ar[X,number]) | abs(Ar[X,number]) > 16384){takelog(Time+"-"+X+"_"+Ar[X,number]+"_err"),propDeleteAll(),error("Serious bug detected! Report the spawning conditions to Metaladon, he's been hunting this bug! Take the log file from e2shared and give it to him.")}
+            
+        }
+
+    }
+
+    function array bB(Str:string,TN,A1:array){ #Finds the bodygroups for a given bogie
+        
+        if(A1:count()){
+            
+            A2 = array()
+            for(X = 1,A1:count()/2){
+                
+                A2:pushNumber(A1[X*2-1,number])
+                A2:pushNumber(A1[X*2,number])
+                
+            }
+            
+            return A2
+            
+        }
+        
+        if(!Str:find("magphx") & !Str:find("magold")){
+            return array()   
+        }
+        
+        if(TN > 105){
+            
+            if(Str:find("magphx")){return array(1,3)}elseif(Str:find("magold")){return array()}  
+            
+        }
+        
+        if(TN > 75){
+            
+            if(Str:find("magphx")){return array(1,2)}elseif(Str:find("magold")){return array()}  
+            
+        }
+
+        if(Str:find("preera") | Str:find("10s") | Str:find("20s") | Str:find("30s")){
+            
+            if(Str:find("magphx")){return array(1,4)}elseif(Str:find("magold")){return array()}  
+            
+        }elseif(Str:find("40s")){
+            if(random() > 0.95){
+                if(random() > 0.75){
+                    if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1)}  
+                }else{
+                    if(Str:find("magphx")){return array(1,5)}elseif(Str:find("magold")){return array(2,1,1,2)}  
+                }
+            }else{
+                if(Str:find("magphx")){return array(1,4)}elseif(Str:find("magold")){return array(2,1,1,1)}  
+            }
+        }elseif(Str:find("50s")){
+            if(random() > 0.85){
+                if(random() > 0.6){
+                    if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1)}  
+                }else{
+                    if(Str:find("magphx")){return array(1,5)}elseif(Str:find("magold")){return array(2,1,1,2)}  
+                }
+            }else{
+                if(Str:find("magphx")){return array(1,4)}elseif(Str:find("magold")){return array(2,1,1,1)}  
+            }
+        }elseif(Str:find("60s")){
+            if(random() > 0.7){
+                if(random() > 0.5){
+                    if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1)}  
+                }else{
+                    if(Str:find("magphx")){return array(1,5)}elseif(Str:find("magold")){return array(2,1,1,2)}  
+                }
+            }else{
+                if(Str:find("magphx")){return array(1,4)}elseif(Str:find("magold")){return array(2,1,1,1)}  
+            }
+        }elseif(Str:find("70s")){
+            if(random() > 0.4){
+                if(random() > 0.4){
+                    if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1)}  
+                }else{
+                    if(Str:find("magphx")){return array(1,5)}elseif(Str:find("magold")){return array(2,1,1,2)}  
+                }
+            }else{
+                if(Str:find("magphx")){return array(1,4)}elseif(Str:find("magold")){return array(2,1,1,1)}  
+            }
+        }elseif(Str:find("80s")){
+            if(random() > 0.2){
+                if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1)}  
+            }else{
+                if(Str:find("magphx")){return array(1,5)}elseif(Str:find("magold")){return array(2,1,1,2)}  
+            }
+        }else{
+            if(Str:find("magphx")){return array(1,1)}elseif(Str:find("magold")){return array(2,1,1,1)}  
+        }
+    }
+        
+    function number modelLength(N){ #Determines the length of a model
+        
+        Model = MODELS[N,string]
+        holoModel(1,Model)
+        
+        if(holoEntity(1):boxSize():y()-8 > holoEntity(1):boxSize():x()-8){
+        
+            return holoEntity(1):boxSize():y()-8+(MODELS[N+3,vector4]:w())*2
+            
+        }else{
+            
+            return holoEntity(1):boxSize():x()-8+(MODELS[N+3,vector4]:w())*2
+        
+        }
+        
+    }
+    
+    function number progress(N,Y){ #Determines the final tonnage from capacity and load status
+        
+        return clamp((((0.6 - (Y/120)*0.4)*Y)+Y) - ((Y*(1-N))*LOADVAL),1,400)
+        
+        
+    }
+    
+    function array parse(P:array){ #Turns 'Num of Num' arrays into random-choice arrays
+        
+        local O = array()
+        
+        if(!P:count()){
+            
+            return array()
+            
+        }else{
+            
+            for(X = 1, P:count()){
+                
+                for(Y = 1, P[X,number]){
+                    
+                    O = O:add(array(X))
+                    
+                }
+                
+            }
+            
+            return O
+            
+        }
+        
+    }
+    
+    function number chew(N){ #Turns car data into useable tables
+        
+        if(AddModels[N*INFOPERMODEL-8,string] == "" | AddModels[N*INFOPERMODEL,number] == 0){return 0}
+        
+        B = 0
+        if(!AddModels[N*INFOPERMODEL-6,string]:find("janky")){AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " functional"}
+        if(AddModels[N*INFOPERMODEL-6,string]:find("ussrussian")){AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " rus5ft rusphx rusrsg",B++}
+        if(AddModels[N*INFOPERMODEL-8,string]:find("2ft") | AddModels[N*INFOPERMODEL-6,string]:find("2ft") | AddModels[N*INFOPERMODEL-6,string]:find("nsw2cmphx") | AddModels[N*INFOPERMODEL-6,string]:find("uky25cphx")){B++}
+        if(AddModels[N*INFOPERMODEL-6,string]:find("grove") | AddModels[N*INFOPERMODEL-6,string]:find("hank")){
+            if(AddModels[N*INFOPERMODEL-6,string]:find("auto")){
+                AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " gsgphx28 gsgrsg28" 
+            }elseif(AddModels[N*INFOPERMODEL-6,string]:find("caboose")){
+                AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " gsgphxleaf gsgrsgleaf" 
+            }elseif(AddModels[N*INFOPERMODEL,number] > 70){
+                AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " gsgphx36 gsgrsg36" 
+            }else{
+                AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " gsgphx33 gsgrsg33" 
+            },B++}
+        if(AddModels[N*INFOPERMODEL-6,string]:find("passenger")){AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " coach",B++}
+        if(!B&((AddModels[N*INFOPERMODEL-6,string]:find("1900s") | AddModels[N*INFOPERMODEL-6,string]:find("1910s") | AddModels[N*INFOPERMODEL-6,string]:find("1920s")) & AddModels[N*INFOPERMODEL,number] < 70)){AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " archrsg archphx" }
+        if(!B){AddModels[N*INFOPERMODEL-6,string] = AddModels[N*INFOPERMODEL-6,string] + " magphx magrsg"}
+        
+        AddModels[N*INFOPERMODEL-3,array] = parse(AddModels[N*INFOPERMODEL-3,array])
+        
+        TAGDATA[11,array]:pushString(AddModels[N*INFOPERMODEL-8,string]:explode("/")[AddModels[N*INFOPERMODEL-8,string]:explode("/"):count(),string])
+        
+        MODELS:pushString(AddModels[N*INFOPERMODEL-8,string])
+        MODELS:pushNumber(AddModels[N*INFOPERMODEL-7,number])
+        MODELS:pushString(AddModels[N*INFOPERMODEL-6,string])
+        MODELS:pushVector4(AddModels[N*INFOPERMODEL-5,vector4])
+        MODELS:pushArray(AddModels[N*INFOPERMODEL-4,array])
+        MODELS:pushArray(AddModels[N*INFOPERMODEL-3,array])
+        MODELS:pushVector2(AddModels[N*INFOPERMODEL-2,vector2])
+        MODELS:pushArray(AddModels[N*INFOPERMODEL-1,array])
+        MODELS:pushNumber(AddModels[N*INFOPERMODEL,number])
+        
+        return 1
+        
+    }
+    
+    function array locate(N){ #Function that turns a distance into a position on the track via a graph
+        
+        if(SPWNBHVIOR){
+            
+            N = clamp(N,0,SCTrav)
+            
+            if(SCTrav == N){print("Positive overload! This is bad! Report this bug to Metaladon.")}
+            if(N == 0){print("Negative overload! This is bad! Report this bug to Metaladon.")}
+            
+            local L = clamp(floor(N/(SCINT*(SCSpeed/1000)*1.1)),1,SCGraph:count()-1) #Rough guess for L
+            
+            while(SCGraph[L,array][3,number] > N | SCGraph[L+1,array][3,number] < N){ #Loop moves L towards the correct answer
+                
+                if(SCGraph[L,array][3,number] > N){L--}else{L++}
+                
+            }
+            
+            local L = round(clamp(L,0,SCGraph:count()-1)) #Clamp L
+            local A1 = SCGraph[L,array][2,angle]:yaw() #First angle
+            local A2 = SCGraph[L+1,array][2,angle]:yaw() #Second angle
+            
+            local V1 = SCGraph[L+1,array][1,vector]-SCGraph[L,array][1,vector] #Calculate the inbetween vector
+            local V2 = ((A2-A1)%360)*2 % 360 - (A2-A1)%360 #Calculate the inbetween angle
+            
+            local I = clamp((N-SCGraph[L,array][3,number])/V1:length(),0,1) #Calculate how far to go between the 2 points
+            
+            return array(SCGraph[L,array][1,vector] + V1*I, SCGraph[L,array][2,angle]:yaw() + V2*I) #Return an array of the final position, yaw, and state (is it at the end of the tether or not)
+            
+        }else{
+            
+            return array(SetPos+ (vec(N,0,0)):rotateAroundAxis(vec(0,0,1),SetAng),SetAng+90)
+            
+        }
+         
+    }
+    
+    
+    #Scanner Functions
+    
+    function number rails(Ent:entity){ #Checks to see if the prop is on the rails.
+        
+        #return 1
+            
+        rangerFilter(Ent)
+        local R1 = rangerOffset(200,Ent:toWorld(vec((Gauge/2)-1,0,-Railhead-4):rotateAroundAxis(vec(0,0,1),OldOffset)),(Ent:forward()-Ent:right()):rotateAroundAxis(vec(0,0,1),OldOffset))
+        local R2 = rangerOffset(200,Ent:toWorld(vec(-(Gauge/2)+1,0,-Railhead-4):rotateAroundAxis(vec(0,0,1),OldOffset)),(-Ent:forward()-Ent:right()):rotateAroundAxis(vec(0,0,1),OldOffset))
+        
+        return (R1:hit() & R2:hit())
+        
+    }
+    
+    function void endSC(){ #Ends the current scan
+        
+        SCP:constraintBreak()
+        
+        SCP:setPos(vec(0))
+        SCP:propFreeze(1)
+        noCollideAll(SCP,1)
+        SCP:setAlpha(0)
+        
+        stoptimer("sc")
+        stoptimer("startsc")
+        
+    }
+    
+    function string determinebogie(Str:string){
+        
+        if(metafind("models/magtrains/trucks/barber_s2_phx.mdl new",Str,0) | Str == ""){
+            
+            return "models/magtrains/trucks/barber_s2_phx.mdl"
+            
+        }elseif(metafind("models/magtrains/trucks/barber_s2_rsg.mdl new",Str,0)){
+        
+            return "models/magtrains/trucks/barber_s2_rsg.mdl"
+            
+        }elseif(metafind("models/joe/bogies/2ft_2.mdl",Str,0)){
+        
+            return "models/joe/bogies/2ft_2.mdl"
+            
+        }elseif(metafind("models/akandr/russian/bogie/cnii_hz_5ft.mdl",Str,0) & FIVEFOOT){
+        
+            return "models/akandr/russian/bogie/cnii_hz_5ft.mdl"
+            
+        }else{
+        
+            return ""
+            
+        }
+        
+        
+    }
+    
+    function string gaugeswitch(Str:string){ #Switches the current Head and Scanner props to the new head type, deleting the old heads.
+        
+        local CP = vec()
+        local CA = ang()
+        local State = 0
+        local NewOffset = 0
+        local TempSCP = entity()
+        local TempHead = entity()
+        
+        Head:propFreeze(1)
+        noCollideAll(Head,1)
+        
+        switch(Str){
+            
+            case("models/magtrains/trucks/barber_s2_phx.mdl"),
+                
+                Railhead = 26
+                Gauge = 80
+                State = 1
+                
+            break
+            case("models/magtrains/trucks/barber_s2_rsg.mdl"),
+            
+                Railhead = 26
+                Gauge = 56
+                State = 2
+            
+            break
+            case("models/joe/bogies/2ft_2.mdl"),
+            
+                Railhead = -4
+                Gauge = 32
+                State = 3
+            
+            break
+            case("models/akandr/russian/bogie/cnii_hz_5ft.mdl"),
+            
+                Railhead = 34
+                Gauge = 60
+                State = 4
+                NewOffset = 90
+            
+            break
+            default,
+                
+                propDeleteAll()
+                error("This is impossible, right? How did you get a bad string here after completing a check?")
+                
+            break
+            
+        }
+        
+        SCSpeed = select(State,650,650,300,650)
+        
+        if(Instr[1,table][1,string] == "respawn"){
+        
+            CP = Instr[1,table][2,vector]
+            CA = Instr[1,table][3,angle]
+            
+        }elseif(first()){
+        
+            CP = entity():pos()
+            CA = entity():angles()
+            OldHead = Railhead
+            
+        }else{
+        
+            CP = Head:pos()
+            CA = Head:angles()
+            
+        }
+        
+        propSpawnUndo(0)
+        enableConstraintUndo(0)
+        
+        if(propCanCreate()){
+            
+            TempSCP = propSpawn(Str,vec(0),ang(0,0,0),1) #Spawn Scanner Object
+            
+        }else{
+        
+            return ""
+            
+        }
+        
+        if(Str == entity():model()){
+            
+            if(Head != entity()){Head:propDelete()}
+            Head = entity()
+            entity():setAlpha(255)
+            
+        }elseif(propCanCreate()){
+            
+            if(Head != entity()){Head:propDelete()}
+            Head = propSpawn(Str,CP+vec(0,0,8-OldHead+Railhead),CA:rotateAroundAxis(vec(0,0,1),NewOffset-OldOffset),1) #Create Spawner Object
+            
+        }else{
+            
+            return ""
+            
+        }
+        
+        noCollide(SCP,Head)
+        
+        propSpawnUndo(1)
+        enableConstraintUndo(1)
+
+        if(Str != entity():model()){
+            
+            timer("tpcenter",200)
+            entity():propFreeze(1)
+            entity():setAlpha(0)
+            
+        }
+        
+        Head:setMass(50000)
+        Head:constraintBreak()
+        
+        SCP:propDelete()
+        SCP = TempSCP
+        SCP:setMass(500)
+        SCP:setAlpha(0)
+        SCP:propPhysicalMaterial("friction_00")
+        SCP:setMaterial("models/props_combine/health_charger_glass")
+        
+        holoCreate(0,Head:toWorld(select(State,vec(0,70,-7),vec(0,70,-7),vec(0,38,12),vec(68,0,-16))),vec(1,1,1.5)*select(State,2.5,2.5,1.25,2.5),Head:toWorld(select(State,ang(0,0,-90),ang(0,0,-90),ang(0,0,-90),ang(0,-90,-90))),vec(0,0,0),"cone")
+        holoParent(0,Head)
+        holoMaterial(0,"debug/debugdrawflat")
+        Head:setColor(toRGB(vec(Hue,0.5,0.5)))
+        holoColor(0,toRGB(vec(Hue,0.5,0.5)))
+        
+        holoCreate(1)
+        holoPos(1,Head:pos())
+        holoParent(1,Head) 
+        holoAlpha(1,0)
+        holoShadow(1,0)
+        holoModel(1,"cube")
+        
+        Head:propFreeze(0)
+        timer("freeze",800)
+        
+        local HeadPos = CP+vec(0,0,8-OldHead+Railhead)
+        
+        OldOffset = NewOffset
+        OldHead = Railhead
+        
+        local Dir = 4
+        local RF = vec2()
+        local Depth = 0
+        local Depth2 = 0
+        local Shortest = MAX
+        if(State == 3){Depth = 4,Depth2 = 0}else{Depth = -37,Depth2 = Depth-4}
+        if(!first()){Depth = Depth - 8,Depth2 = Depth2 - 8}
+        
+        rangerFilter(Head)
+    
+        for(X = 1,Dir){
+            
+            local RD = vec(1,0,0):rotateAroundAxis(vec(0,0,1),X*(360/Dir))
+                
+            local RP = HeadPos + vec((Gauge-4)/2,0,Depth):rotateAroundAxis(vec(0,0,1),X*(360/Dir))
+            
+            local Rang1 = rangerOffset(Gauge*3,RP,RD)
+            local Rang2 = rangerOffset(Gauge*3,RP+vec(0,0,-Depth+Depth2),RD)
+            local Rang3 = rangerOffset(Gauge*3,HeadPos + vec(0,0,Depth),RD)
+            local Rang4 = rangerOffset(Gauge*3,HeadPos + vec(0,0,Depth2),RD)
+            
+            #[if(first()){holoCreate(X*4+100,RP,vec(0.2),ang(0),vec(222,255,0),"cube")
+            holoCreate(X*4+101,RP+vec(0,0,-Depth+Depth2),vec(0.2),ang(0),vec(0,255,0),"cube")
+            holoCreate(X*4+102,HeadPos + vec(0,0,Depth),vec(0.2),ang(0),vec(222,255,0),"cube")
+            holoCreate(X*4+103,HeadPos + vec(0,0,Depth2),vec(0.2),ang(0),vec(0,255,0),"cube")
+            
+            holoColor(X*4+100,vec(Rang1:hit()*255,Rang1:distance(),(Rang1:distance() < Shortest)*255))
+            holoColor(X*4+101,vec(Rang2:hit()*255,Rang2:distance(),(Rang2:distance() < Shortest)*255))
+            holoColor(X*4+102,vec(Rang3:hit()*255,Rang3:distance(),(Rang3:distance() < Shortest)*255))
+            holoColor(X*4+103,vec(Rang4:hit()*255,Rang4:distance(),(Rang4:distance() < Shortest)*255))}]#
+            
+            if(Rang1:distance() != 0 & Rang1:hit() & !abs(Rang1:hitNormal():z()) > 0.5 & Rang1:distance() < Shortest){
+                
+                Shortest = Rang1:distance()
+                Angle = Rang1:hitNormal()
+                Hitpos = Rang1:pos()
+                
+            }elseif(Rang2:distance() != 0 & Rang2:hit() & !abs(Rang2:hitNormal():z()) > 0.5 & Rang2:distance() < Shortest){
+                
+                Angle = Rang2:hitNormal()
+                Hitpos = Rang2:pos()
+                Shortest = Rang2:distance()
+                
+            }elseif(Rang3:distance() != 0 & Rang3:hit() & !abs(Rang3:hitNormal():z()) > 0.5 & Rang3:distance() < Shortest){
+                
+                Shortest = Rang3:distance()
+                Angle = Rang3:hitNormal()
+                Hitpos = Rang3:pos()
+                
+            }elseif(Rang4:distance() != 0 & Rang4:hit() & !abs(Rang4:hitNormal():z()) > 0.5 & Rang4:distance() < Shortest){
+                
+                Angle = Rang4:hitNormal()
+                Hitpos = Rang4:pos()
+                Shortest = Rang4:distance()
+                
+            }
+            
+        }
+        
+        #print(round(Shortest),round(Angle),round(Hitpos))
+        
+        if(Angle != vec(0)){
+        
+            local R1 = vec(1,0,0):rotateAroundAxis(vec(0,0,1),Angle:toAngle():yaw()+90)
+            local R2 = vec(1,0,0):rotateAroundAxis(vec(0,0,1),Angle:toAngle():yaw()-90)
+                
+            local Rang1 = rangerOffset(10000,Hitpos+(Angle*1.5),R1)
+            local Rang2 = rangerOffset(10000,Hitpos+(Angle*1.5),R2)
+             
+            Head:setAng(ang(0,Angle:toAngle():yaw()+OldOffset+(Rang1:distance() > Rang2:distance() ? 0 : 180),0))
+            Head:setPos(Hitpos+(Angle*(Gauge/2))+vec(0,0,37))
+            
+            local Rang3 = rangerOffset(10000,Hitpos,Angle)
+            local NG = (round(Rang3:distance()/8))*8
+            
+            if(Gauge != NG & first()){
+                
+                if(NG == 56){Instr:pushTable(table("mode","rsg"))
+                }elseif(NG == 32){Instr:pushTable(table("mode","2ft"))
+                }elseif(NG == 80){Instr:pushTable(table("mode","phx"))}
+                CommandStack:pushString(Time+" mode "+Instr[1,table][2,string])
+                
+            }  
+            
+        }elseif(!first()){Head:setPos(HeadPos)}
+        
+        return select(State,"PHX","RSG","2ft","5ft")
+    }
+    
+    function table calibogie(Str:string){ #Finds the correct bogie for the given input string
+        
+        if(BOGIES[Str,table][1,string] != ""){
+            
+            return BOGIES[Str,table]
+            
+        }
+        
+        local Ky = BOGIES:keys()
+        
+        for(X = 1,Ky:count()){
+            
+            if(metafind(BOGIES[Ky[X,string],table][1,string]+BOGIES[Ky[X,string],table][6,string],Str,0)){
+                
+                return BOGIES[Ky[X,string],table]   
+                
+            }
+            
+        }
+        
+        if(Mode == "PHX"){
+        
+            printS("Invalid bogie model. Reverted to \"barber_s2_phx\".")
+            return BOGIES["magphx",table]
+            
+        }elseif(Mode == "RSG"){
+        
+            printS("Invalid bogie model. Reverted to \"barber_s2_rsg\".")
+            return BOGIES["magrsg",table]
+            
+        }elseif(Mode == "2ft"){
+        
+            printS("Invalid bogie model. Reverted to \"2ft_2\".")
+            return BOGIES["joe2ft",table]
+        
+        }
+            
+    }
+    
+    #Buffer Functions
+    
+    function number findnext(Type:array){ #Finds the next matching car in the list of buffered cars
+        
+        if(Type[1,string] == ""){return 0}
+        
+        for(X = 1, Buffer:count()){
+            
+            if(metafind(MODELS[Buffer[X,vector2]:x()+2,string],Type[1,string],1) & Buffer[X,vector2]:y() == Type[3,number]){
+                
+                Same++
+                return X
+                
+            }
+            
+        }
+        
+        Same = 0
+        if(Type[2,string] == ""){return 0}
+        
+        for(X = 1, Buffer:count()){
+            
+            if(metafind(MODELS[Buffer[X,vector2]:x()+2,string],Type[2,string]+" "+Type[1,string],1)){
+                
+                return X
+                
+            }
+            
+        }
+        
+        return 0
+        
+    }
+    
+    function string miniresolve(N){
+        
+        local Str = MODELS[N+2,string]
+        local Choice = array()
+        
+        for(X = 1,TAGDATA[1,array]:count()){
+        
+            if(Str:find(TAGDATA[1,array][X,string]) & TAGDATA[1,array][X,string] != "anytype"){
+                
+                Choice:pushString(TAGDATA[1,array][X,string])
+                
+            }
+            
+        }
+        Str = Choice[randint(1,Choice:count()),string]
+        return Str
+        
+    }
+    
+    function array resolve(N){ #Resolves a RandT to a Train Type string for use in the next iteration
+        
+        local Str = MODELS[N+2,string]
+        local Rtr = array()
+        local Choice = array()
+        
+        Rtr[1,string] = miniresolve(N)
+
+        Choice = array()
+        
+        for(X = 1,TRNTYPS:count()){
+        
+            if(metafind(Str,TRNTYPS[X,string],1)){
+                
+                Choice:pushString(TRNTYPS[X,string])
+                
+            }
+            
+        }
+        
+        Rtr[2,string] = Choice[randint(1,Choice:count()),string]
+        
+        return Rtr
+        
+    }
+    
+    function string getBogie(Str:string){
+        
+        Ky = BOGIES:keys()
+        BogRoll = array()
+        
+        for(X = 1,Ky:count()){
+            
+            if(Ky[X,string]:find(Mode:lower()) & Str:find(Ky[X,string])){
+                
+                BogRoll:pushString(Ky[X,string])
+                
+            }
+            
+        }
+        
+        Str = BogRoll[randint(1,BogRoll:count()),string]
+        return Str
+        
+    }
+    
+    function resetspawn(){ #Resets all elements of the Spawning procedure as well as all train data storage variables.
+        
+        LyrX = LyrY = LyrZ = ID = 1
+        Spawned = table()
+        endSC()
+        Forced = ""
+        LyrC = TotalTrainLength = TotalTrainWeight = Phase = Spacer = RandT = Same = ForeOffset = 0
+        Buffer = TrainType = array()
+        
+    }
+        
+    #Misc Variable Priming
+    
+    INFOPERMODEL = 9 #Number of data inputs per car
+    QUOTA = 500 #Tick quota limit
+    
+    LyrX = LyrY = LyrZ = Chew = 1
+    
+    ID = 1 #Used to track the number of cars in the current train
+    
+    HIDECHAT = 1 #If 1, chat commands are hidden
+        
+    #Variables for debugging purposes
+    
+    DELT = 0.8 #If 0, all cars have the same chance to spawn
+    FUNC = 1 #If 1, the "functional" tag is automatically added to searches
+    
+
+    WEIGHTMUL = WEIGHTMUL/2 #PT2 sees everything as double-weight, use this to negate it
+    
+    TXCLR = vec2(0.8,0.7)
+    TXCLRSPD = 6
+    
+    FUNMODE = 0 #Makes the spawner ignore spawning conditions when spawning cars
+    
+    MAX = 9^9^9 #Value used for infinity
+    
+    SCINT = 200 #Scan Vars
+    
+    WEIGHTMUL = clamp(WEIGHTMUL,0.1,5)
+    LOADCHANCE = clamp(LOADCHANCE,0,1)
+    LOADVAL = clamp(LOADVAL,0,1)
+    NOPRNT = clamp(round(NOPRNT),0,1)
+    DISPLAYTAGS = clamp(round(DISPLAYTAGS),0,1)
+    SAFEMODE = clamp(round(SAFEMODE),0,1)
+    SPWNBHVIOR = clamp(round(SPWNBHVIOR),0,1)
+    STACKSIZE = clamp(round(STACKSIZE),1,30)
+    VISIBLESCAN = round(clamp(VISIBLESCAN,0,1))
+    
+    TOOLONG = ceil(STACKSIZE/5)
+    ENDC = 1-(1/(STACKSIZE/5))
+    
+    Hue = random(0,359)
+    
+    setName("Convenient Classic Carspawner V"+VERSION+"\nMade by Sir Metaladon")
+    printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] Welcome to the Convenient, Classic Carspawner V"+VERSION+" Please type \".help\" for a tutorial on how to use the E2, as it's hard to learn otherwise.")
+    if(NOPRNT){
+        printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] Chat output is disabled! Re-enable it by setting the variable \"NOPRNT\" to 0.")
+        playsound("nope")
+    }
+    runOnChat(1)
+    
+    
+    
+    if(entity():model() == "models/magtrains/trucks/barber_s2_phx.mdl"){BStr = "mag phx"}
+    elseif(entity():model() == "models/magtrains/trucks/barber_s2_rsg.mdl"){BStr = "mag rsg"}
+    elseif(entity():model() == "models/akandr/russian/bogie/cnii_hz_5ft.mdl"){BStr = "rus"}
+    elseif(entity():model() == "models/joe/bogies/2ft_2.mdl"){BStr = "2ft"}
+    else{BStr = "mag phx"}
+    
+    Mode = gaugeswitch(determinebogie(BStr))
+    
+    #VERSION Checker
+    
+    runOnHTTP(1)
+    timer("timeout",3500)
+    httpRequest("https://raw.githubusercontent.com/SirMetaladon/convenient-classic-carspawner/master/versions.txt")
+    
+}
+
+noCollideAll(Head,Head:isFrozen())
+
+if(clk() | first()){
+    
+    interval(100)
+    
+    Time = Time + 1
+    
+    if(Time % 1 == 0){
+            
+        Head:setColor(toRGB(vec(Hue,0.5,0.5)))
+        holoColor(0,toRGB(vec(Hue,0.5,0.5)))
+        Hue = (Hue + TXCLRSPD)%360
+        
+    }
+    
+    if(safe()){
+    
+        if(Print:count() & playerCanPrint() & !NOPRNT){
+            
+            if(Print[1,string] != ""){
+                
+                printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),Print[1,string])
+                
+            }elseif(Print[1,number]:toString() != ""){
+            
+                printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] "+Print[1,number]:toString())
+                
+            }else{
+            
+                printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] Incompatible print data type!")
+                
+            }
+            
+            Print:remove(1)
+            
+        }
+        
+        while(Chew <= ceil(AddModels:count()/INFOPERMODEL) & safe()){
+            
+            if(chew(Chew)){Valids++}else{Chew = ceil(AddModels:count()/INFOPERMODEL)}
+            Chew++
+            
+        }
+        
+        if(Chew == 1+ceil(AddModels:count()/INFOPERMODEL)){
+            
+            if(AddModels:count() != 0){
+                printS(Valids+" extra cars added to the main list of "+((MODELS:count()/INFOPERMODEL)-Valids)+" spawnable cars.")
+            }else{
+                printS(ceil(MODELS:count()/INFOPERMODEL)+" spawnable cars initialized.")
+            }
+            Chew++
+            
+        }
+        
+        if(Taglist){
+    
+            while(Tag1 <= TAGDATA:count()-1 & safe()){
+                
+                while(Tag2 <= TAGDATA[Tag1,array]:count() & safe()){
+                    
+                    TagStr = TagStr +" | "+ TAGDATA[Tag1,array][Tag2,string]
+                    Tag2++
+                    
+                }
+                
+                if(Tag2 > TAGDATA[Tag1,array]:count()){
+                    
+                    printS("Group "+Tag1 + ":" + TagStr + "\n ")
+                    TagStr = ""
+                    Tag1++
+                    Tag2 = 1
+                    
+                }
+                
+            }
+            
+            if(Tag1 > TAGDATA:count()-1){
+                
+                Tag1 = 1
+                printS("Told you there's be a lot of them....")
+                Taglist = 0
+                
+            }
+            
+        }
+        
+    }
+    
+}
+
+if(chatClk(owner()) | LSCC){
+    
+    #[
+    if(LSCC){
+        
+        A = array(".sp 1 manifest",".rem 1",".space 100",".space",".bogie mag old",".bogie",".flip",".mode 2ft",".mode rsg",".mode phx")
+        
+        LSC = A[randint(1,A:count()),string]
+        LSCC--
+        
+    }else{#]#
+    
+        LSC = owner():lastSaid():trim():lower() #Short for Last Said Current
+        
+    #}
+    
+    if((LSC:explode(" ")[1,string] == ".mode" | LSC:explode(" ")[1,string] == "!mode") & LSC:explode(" ")[2,string] != ""){
+        
+        Instr:pushTable(table("mode",LSC:explode(" ")[2,string]))   
+        CommandStack:pushString(Time+" mode "+Instr[1,table][2,string])
+        hideChat(HIDECHAT) 
+
+    }elseif((LSC:explode(" ")[1,string] == "!sp" | LSC:explode(" ")[1,string] == ".sp")){
+        
+        hideChat(HIDECHAT) 
+    
+        if(LSC:explode(" ")[2,string]:toNumber() != 0){
+            
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:toNumber() + " cars. Spawnpoint locked.")
+            Instr:pushTable(table("clean"))
+            Instr:pushTable(table("sp",LSC,LSC:explode(" ")[2,string]:toNumber()*95*12,vec(LSC:explode(" ")[2,string]:toNumber(),0,0)))
+            CommandStack:pushString(Time+" clean")
+            CommandStack:pushString(Time+" sp "+LSC)
+            playsound("spawn")
+            
+        }elseif(LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber() != 0 & LSC:explode(" ")[2,string]:sub(LSC:explode(" ")[2,string]:length()-1,LSC:explode(" ")[2,string]:length()) == "ft"){
+        
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber() + " feet of cars. Locking the spawnpoint in place.")
+            Instr:pushTable(table("clean"))
+            Instr:pushTable(table("sp",LSC))
+            CommandStack:pushString(Time+" clean")
+            CommandStack:pushString(Time+" sp "+LSC)
+            playsound("spawn")
+            
+        }elseif(LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber() != 0 & LSC:explode(" ")[2,string]:sub(LSC:explode(" ")[2,string]:length(),LSC:explode(" ")[2,string]:length()) == "t"){
+        
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber() + " tons worth of cars. Locking the spawnpoint in place.")
+            Instr:pushTable(table("clean"))
+            Instr:pushTable(table("sp",LSC,LSC:explode(" ")[2,string]:toNumber()*(4/3)*12 + 95*12,vec(0,0,LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber())))
+            CommandStack:pushString(Time+" clean")
+            CommandStack:pushString(Time+" sp "+LSC)
+            playsound("spawn")
+            
+        }else{
+            
+            playsound("err")
+            printS("Incorrect syntax! Do .sp [number of cars] [tag] [tag] etc...")
+            
+        }
+        
+    }elseif(LSC:explode(" ")[1,string] == ".rem" | LSC:explode(" ")[1,string] == "!rem"){
+        
+        hideChat(HIDECHAT) 
+        
+        if(LSC:explode(" ")[2,string]:toNumber() != 0){
+            
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:toNumber() + " car removals.")
+            Instr:pushTable(table("rem",LSC:explode(" ")[2,string]:toNumber(),0,0))
+            CommandStack:pushString(Time+" rem "+LSC:explode(" ")[2,string]:toNumber())
+            playsound("remove")
+            
+        }elseif(LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber() != 0 & LSC:explode(" ")[2,string]:sub(LSC:explode(" ")[2,string]:length()-1,LSC:explode(" ")[2,string]:length()) == "ft"){
+        
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber() + " feet of removals.")
+            Instr:pushTable(table("rem",0,LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber(),0))
+            CommandStack:pushString(Time+" rem "+LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-2):toNumber())
+            playsound("remove")
+            
+        }elseif(LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber() != 0 & LSC:explode(" ")[2,string]:sub(LSC:explode(" ")[2,string]:length(),LSC:explode(" ")[2,string]:length()) == "t"){
+        
+            printS("Command recieved! Queuing " + LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber() + " tons of removals.")
+            Instr:pushTable(table("rem",0,0,LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber()))
+            CommandStack:pushString(Time+" rem "+LSC:explode(" ")[2,string]:sub(0,LSC:explode(" ")[2,string]:length()-1):toNumber())
+            playsound("remove")
+        
+        }else{
+            
+            playsound("err")
+            printS("Incorrect syntax! Do .rem [number of cars]")
+            
+        }
+    
+    }elseif((LSC:explode(" ")[1,string] == ".help" | LSC:explode(" ")[1,string] == "!help") & LSC:explode(" ")[2,string] == ""){
+    
+        printS("Here's an overview on how to use this spawner:\n"+
+        "A system of Tags is used to determine what kind of train to spawn. Each car in the list of availible cars has tags that describe it. Example: My cement hopper model has the tags \"cement_hopper\", \"90s\", \"metaladon\", \"hdetail\", \"manifest\", and so forth. "+
+        "Tags are broken up into 11 categories like Type, Era, Addon, etc. To spawn a car, type \".sp\", then number of cars (like 5), then Tags like \"boxcar\" or \"50s\". This example (.sp 5 boxcar 50s) will spawn 5 1950's boxcars. Feel free to try this command to see what it does! "+
+        "To remove cars, do \".rem\", then the number of cars to remove. You can also substitute the number of cars with feet or tons, like \".sp 200ft grain\" which spawns 200ft of grain cars, or \".rem 500t\" which deletes 500 tons of cars. "+
+        "To see other commands that the E2 supports, do \".commandlist\". You can also do \".help adv\" for some tips on more advanced spawning behavior.\n \n"+
+        "Here's some other useful commands:\n"+
+        "Do \".faq\" for frequently asked questions on the E2 and other functions.\n"+
+        "Do \".mode\" then a gauge type to switch gauges like PHX, RSG, and 2ft.\n"+
+        "Do \".contact\" for my profile to ask questions and give feedback.\n"+
+        "Do \".addons\" for the addon pack containing the models used in this E2.\n"+
+        "Do \".settings\" to explain the current E2 spawning settings.\n"+
+        "Do \".updates\" to get a link to the latest version on Github.")
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".log" | LSC:explode(" ")[1,string] == "!log"){
+    
+        printS("Took log \">e2shared/ccc_error_log_"+Time+"-normal.txt\"")
+        takelog(Time+"-normal")
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif((LSC:explode(" ")[1,string] == ".help" | LSC:explode(" ")[1,string] == "!help") & LSC:explode(" ")[2,string] == "adv"){
+        
+        printS("Here's an overview of advanced spawning:\n"+
+        "When you spawn a train and don't specify a tag in one of the 11 categories, it is filled with the \"default\" tags for that slot. This can lead to some odd behavior, like the E2 not being able to spawn older cars like reefers. "+
+        "Do .default to see default tags. To disable default tags when spawning, enter the tag \"nodef\". Not recommended, as it can lead to strange trains. Do \".help tags\" to see more specific information. "+
+        "If you want to remove the random unit train cars (like wellcars and ore hoppers) from your mixed freight trains, use the \"manifest\" tag. You can also select only unit freight cars with \"unitfreight\" "+
+        "You can use a comma to separate \"blocks\" of commands when spawning cars. Example: \".sp 5 grain 60s, tank 40s\" selects 60's grainers and 40's tankers, but NOT 40's grainers or 60's tankers. "+
+        "Another special tag is \"mdltag\", which enables searching model names as well as normal tags. For instance \".sp 3 mdltag flatcar1\" would spawn both Union's and Magnum's Flatcar1, as they both have that model name. If you want to be more specific, "+
+        "use the tags for the modeler's name like \"union\" or \"magnum\". Keep in mind, it can only see the text after the last slash of a model path, excluding the .mdl part. Example: You can spawn the car \"models/magtrains/boxcar_50.mdl\" with "+
+        "\".sp 1 mdltag boxcar_50\", but not \".sp 1 mdltag boxcar_50.mdl\" or \".sp 1 mdltag models/magtrains/boxcar_50\". "+ 
+        "You can specify whether a car is loaded or not with the \"loaded\" or \"empty\" tags. Keep in mind loaded cars are much heavier than empty ones! "+
+        "\"janky\" allows easily derailed cars to be spawned. They're not as usable, but they still exist. Highly recommended for \"preera\" and \"10s\" eras.")
+        
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif((LSC:explode(" ")[1,string] == ".help" | LSC:explode(" ")[1,string] == "!help") & LSC:explode(" ")[2,string] == "tags"){
+        
+        printS("Here's how tags and searching work in detail:\n"+
+        "Every car has tags. When you spawn a train, the tags you search are used to find cars. Tags are grouped into 11 blocks, each of which is examined separately when searching. This means that if you do \".sp 10 box 70s grove\", you're actually searching 3 "+
+        "separate categories: car type, era, and modeler. If no tags of a certain category are used in a search, the system fills in the default tags. This means the spawner is more specific by default, and can cause issues when you're searching for a car outside "+
+        "the default tags. For instance, when you do \".sp 5 coal loaded\", it won't spawn cars outside the default era like Hank's bethgon. Doing \".sp 5 coal_gondola loaded hank\" won't fix it either, as the default era still excludes those cars from the "+
+        "search. Instead, do \".sp 5 coal loaded 90s\" to specify an era and get the car you need. Alternatively, you can do add \"anytime\" to the search to ignore era alltogether, though this will produce very odd trains like Nodef. There are a number of "+
+        "other \"any\" tags, such as \"anywhere\" for locale, \"anyone\" for modeler (not to be confused with the anyone991 tag for Anyone's models), \"anytype\" for car type, \"anykind\" for stock type (like freight or MOW), and \"anydetail\" for detail level.")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+         
+    }elseif(LSC:explode(" ")[1,string] == ".addons" | LSC:explode(" ")[1,string] == "!addons"){
+        
+        printS("Here's a link to the FC&N Server Collection\n"+
+        "It should contain the textures and models required.\n"+
+        "http://steamcommunity.com/sharedfiles/filedetails/?id=390798140\n"+
+        "Hit the Subscribe All button, and close Garry's Mod.\n"+
+        "Re-launch the game, let the addons download, then rejoin!")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".faq" | LSC:explode(" ")[1,string] == "!faq"){
+        
+        printS("Here's some common questions answered: \n"+
+        "Q: Can it spawn RSG/2ft? A: Yes! Do .mode rsg or .mode 2ft.\n"+
+        "Q: Can it spawn Unit Trains? A: Yep. Read the .help adv for instructions.\n"+
+        "Q: Will it be able to spawn holos? A: Not until I convert the whole E2 to a Lua addon. Probably not soon\never.\n"+
+        "Q: Can I add my own cars, like Passenger? A: Yes. Follow the examples and key near the top (line 140 or so)\n"+
+        "Q: What is planned for the next update? A: 0.96 will have complex car support for wellcars and UK wagons, as well as extended coupler tags.")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".contact" | LSC:explode(" ")[1,string] == "!contact"){
+        
+        printS("Want to contact me? Report a bug? Got feedback? Here you go!\n"+
+        "https://steamcommunity.com/profiles/76561198077247660/\n"+
+        "Discord: Sir Metaladon#1539")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".tags" | LSC:explode(" ")[1,string] == "!tags"){
+        
+        printS("Tags are separated into groups based on exclusivity:\n"+
+        "The 1st group is Car Type, like boxcar or tanker.\n"+
+        "The 2nd group is Era, like 2020s, 1930s, or preera (civil war).\n"+
+        "The 3rd group is Modeler, like gsgrove or metaladon.\n"+
+        "The 4th group is Suspension/bolsters, just old or new.\n"+
+        "The 5th group is Car Role, such as manifest, buffer, and mow.\n"+
+        "The 6th group is Stability. Some unstable cars are marked janky.\n"+
+        "The 7th group is Detail; ldetail, mdetail, and hdetail.\n"+
+        "The 8th group is Country, like usamerican and ussrussian.\n"+
+        "The 9th group is Special, tags like nodef and mdltag.\n"+
+        "The 10th group is Load, just loaded or empty.\n"+
+        "The 11th group is Modelpath, use with mdltag tag.\n"+
+        "Do .taglist for a massive list of almost ALL possible tags.")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".settings" | LSC:explode(" ")[1,string] == "!settings"){
+    
+        printS("Here's a section explaining your current settings:\n"+
+        "Gauge type is currently "+Mode+".\n"+
+        "WEIGHTMUL is currently "+WEIGHTMUL*2+", so average loaded car weight is "+WEIGHTMUL*200+" tons.\n"+
+        "LOADCHANCE is currently "+LOADCHANCE+", so chance to be loaded is a "+round(LOADCHANCE*100)+"% chance.\n"+
+        "LOADVAL is currently "+LOADVAL+", so the load percentage is "+LOADVAL*100+"%.\n"+
+        "SAFEMODE is currently "+select(SAFEMODE+1,"off, so the e2 is faster","on, so the e2 is slower")+".\n"+
+        "SPWNBHVIOR is currently in "+select(SPWNBHVIOR+1,"straight-line","track-following")+" mode.\n"+
+        "STACKSIZE is currently "+STACKSIZE+", so cuts are typically "+STACKSIZE*(2/5)+" cars long.")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".taglist" | LSC:explode(" ")[1,string] == "!taglist"){
+        
+        Taglist = 1
+        printS("Here goes!")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".default" | LSC:explode(" ")[1,string] == "!default"){
+        
+        printS("Here's the default tags.")
+        
+        for(X = 1, DEFAULTAGS:count()){
+            
+            Print = Print:add(DEFAULTAGS[X,array])
+            
+        }
+        hideChat(HIDECHAT) 
+        
+    }elseif((LSC:explode(" ")[1,string] == ".bogie" | LSC:explode(" ")[1,string] == "!bogie")){
+    
+        local Search = LSC:explode(" ")[2,string]+" "+LSC:explode(" ")[3,string]+" "+LSC:explode(" ")[4,string]:trim()
+        
+        local Bd = calibogie(Search+" "+Mode:lower())
+        
+        if(Bd[1,string] != "" & Search:trim() != ""){
+        
+            printS("Forced the bogie type to "+Bd[1,string])
+            Forced = Bd[1,string]
+            playsound("ding")
+            
+        }else{
+            
+            printS("Reset bogie type to \"automatic\"")
+            Forced = ""
+            playsound("ding")
+            
+        }
+        
+        hideChat(HIDECHAT) 
+          
+    }elseif(LSC:explode(" ")[1,string] == ".restart" | LSC:explode(" ")[1,string] == "!restart"){
+    
+        Instr:pushTable(table("restart"))
+        CommandStack:pushString(Time+" restart")
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".flip" | LSC:explode(" ")[1,string] == "!flip"){
+    
+        Instr:pushTable(table("flip"))
+        CommandStack:pushString(Time+" flip")
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".dismiss" | LSC:explode(" ")[1,string] == "!dismiss"){
+    
+        Instr:pushTable(table("goto",vec(0)))
+        CommandStack:pushString(Time+" goto 0")
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".summon" | LSC:explode(" ")[1,string] == "!summon"){
+    
+        Instr:pushTable(table("goto",owner():aimPos()+vec(0,0,50),ang(0,owner():eyeAngles():yaw()+90,0)))
+        CommandStack:pushString(Time+" goto "+owner():aimPos()+vec(0,0,50)+" "+ang(0,owner():eyeAngles():yaw()+90,0))
+
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".delete" | LSC:explode(" ")[1,string] == "!delete"){
+        
+        printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] Deleting the carspawner E2... Good luck on your travels!")
+        hideChat(HIDECHAT) 
+        SCP:propDelete()
+        Head:propDelete()
+        selfDestruct()
+        
+    }elseif(LSC:explode(" ")[1,string] == ".nuke" | LSC:explode(" ")[1,string] == "!nuke"){
+        
+        printColor(toRGB(vec(Hue,TXCLR:x(),TXCLR:y())),"[CCC] Nuking the consist and carspawner E2 from orbit. Just to be sure!")
+        hideChat(HIDECHAT) 
+        propDeleteAll()
+        selfDestructAll()
+        
+    }elseif(LSC:explode(" ")[1,string] == ".clear" | LSC:explode(" ")[1,string] == "!clear"){
+        
+        Instr = table()
+        Instr:pushTable(table("respawn",Head:pos(),Head:angles(),Head:model()))
+        CommandStack:pushString(Time+" cleared "+Instr:count())
+        CommandStack:pushString(Time+" respawn "+Head:pos()+" "+Head:angles()+" "+Head:model())
+        propDeleteAll()
+        
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".stats" | LSC:explode(" ")[1,string] == "!stats"){
+        
+        printS("Here's the stats for the currently spawned cars:")
+        printS((ID-1)/3 + " cars, " + round(TotalTrainLength/12) + " feet + " + Spacer + " feet of spacer, " + round(TotalTrainWeight/907) + " tons")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".commandlist" | LSC:explode(" ")[1,string] == "!commandlist"){
+        
+        printS("A full list of commands:\n"+
+        ".sp [number of cars/tons/feet] [tag] [tag] etc (Spawns cars. Add a t at the end of the first number for tons, and ft for feet. Add a , divider between tags to specify groups of distinct tags.)\n"+
+        ".rem [number of cars/tons/feet] (Removes cars. Add a t at the end of the number for tons, and ft for feet.)\n"+
+        ".kill (Stops the spawning/deleting procedure)\n"+
+        ".help (Basic tutorial on spawning cars)\n"+
+        ".help adv (Shows adv usage and tips)\n"+
+        ".help tags (Explains how tags work specifically)\n \n"+
+                
+        ".faq (Frequently Asked Questions about the E2 and it's capabilities)\n"+
+        ".settings (Explains the current settings of the E2)\n"+
+        ".updates (Links to the Github for updates and other versions)\n"+
+        ".addons (Links to FC&N Workshop collection.)\n"+
+        ".contact (Shows Steam and Discord contact info)\n"+
+        ".changelog (Shows all the changes since the last version)\n"+
+        ".commandlist (You know what it does)\n \n"+
+                
+        ".stats (Gives the current number of cars, train length, and weight)\n"+
+        ".tags (Prints the types of tags)\n"+
+        ".taglist (Prints literally all of the tags. (except model tags))\n"+
+        ".default (Prints the default tags)\n \n"+
+                
+        ".restart (Resets the E2 for a new train and forgets existing cars)\n"+
+        ".flip (Similar to .restart, but also flips the spawner 180 degrees)\n"+
+        ".dismiss (Sends the carspawner away into dormancy, for use later)\n"+
+        ".summon (Brings the carspawner to the cursor)\n"+
+        ".mode [gauge] (Sets the gauge of the spawner)\n"+
+        ".bogie [arg1] [arg2] etc (Forced the bogie type based on the input. Blank input resets to normal)\n"+
+        ".space [number of feet] (Adds phantom space on the end of the train for use as a gap for inserting mid-train helpers, 0 resets the spacer)\n"+
+        ".delete (Deletes the E2, but not the train)\n"+
+        ".clear (Removes all spawned cars, but not the e2 itself. Use .rem 10000 to remove all cars in the current train instead)\n"+
+        ".nuke (Deletes the E2 AND the train)")
+        
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".updates" | LSC:explode(" ")[1,string] == "!updates"){
+        
+        printS("Here's how to get the latest version:\n"
+        +"Go to the github, go to latest_version folder, then click on the file convenient_classic_carspawner X.XXX. Select the RAW option.\n"
+        +"Rightclick, select Save As, then download the file as the normal name.\n"
+        +"Move the file to your Steam directory, in this spot: steamapps/common/garrysmod/garrysmod/data/expression2\n"
+        +"Hit Refresh on the E2 sidebar ingame.\n"
+        +"https://github.com/SirMetaladon/convenient-classic-carspawner/tree/master/latest-version")
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".changelog" | LSC:explode(" ")[1,string] == "!changelog"){
+        
+        printS("Here's the changelog since the last version (0.942):\n"
+        +"Commented and cleaned up most of the code.\n"
+        +"Made a more compact logo for the top of the e2.\n"
+        +"Added a command to switch gauges at will.\n"
+        +"Added a command to flip the e2 180 degrees.\n"
+        +"Added the ability for the spawner to follow the track.\n"
+        +"Added several settings for spawner behavior changes.\n"
+        +"Added a full key for adding your own cars.\n"
+        +"Moved most of the spawning data to a separate E2.\n"
+        +"Consolidated tagging system with new load mechanics.\n"
+        +"Consolidated lots of code into functions.\n"
+        +"Reworked E2 structure to fully support command spam.\n"
+        +"Reworked tutorials and help commands for better clarity.\n"
+        +"Added the .dismiss and .summon commands.\n"
+        +"Added \"snap-to-track\" functionality when spawning the e2.\n"
+        +"Added arbitrary bogie type support.\n"
+        +"Added 2ft, UK, NSW, and many more cars.\n"
+        +"Added a car-blocking scheme which groups similar cars.\n"
+        +"Removed ldetail and janky cars to improve search times.\n"
+        +"Added automatic gauge switching when spawning on track.\n"
+        +"Added spawning step that removes half-deleted cars.\n"
+        +"Added a full debug log for finding rare bugs.\n"
+        +"Added the changelog command. ;)"
+        )
+        playsound("ding")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".space" | LSC:explode(" ")[1,string] == "!space"){
+        
+        if(LSC:explode(" ")[2,string]:toNumber() > 0){
+            
+            printS("Queued " + LSC:explode(" ")[2,string]:toNumber() + " feet of mid-helper spacer.")
+            Instr:pushTable(table("spc",LSC:explode(" ")[2,string]:toNumber()))
+            CommandStack:pushString(Time+" spc "+LSC:explode(" ")[2,string]:toNumber())
+            
+        }else{
+            
+            Instr:pushTable(table("spc",-Spacer))
+            CommandStack:pushString(Time+" spc -Spacer "+Spacer)
+            printS("Queued reset of the spacer from " + Spacer + " feet to 0.")
+            
+        } 
+
+        playsound("space")
+        hideChat(HIDECHAT) 
+        
+    }elseif(LSC:explode(" ")[1,string] == ".kill" | LSC:explode(" ")[1,string] == "!kill"){
+        
+        printS("Killed the process!")
+        LyrX = LyrY = LyrZ = 1
+        endSC()
+        Forced = ""
+        LyrC = Phase = RandT = ForeOffset = 0
+        Buffer = array()
+        Instr = table()
+        CommandStack:pushString(Time+" cleared via kill")
+        hideChat(HIDECHAT) 
+        playsound("kill")
+        
+    }
+    
+}else{
+
+    if(clk("sc")){ #When the scan clk goes off
+        
+        local Dist = (SCP:pos() - SCLast):length() #Calculate the added distance
+        
+        if(((rails(SCP)) & !(Dist < 0.9*(SCINT*(SCSpeed/1000))))|FUNMODE){ #If the system hasn't hit a wall or is off the rails
+                
+            if(SCLength > SCTrav){ #If the scan has distance left, keep going
+            
+                SCTrav += (SCP:pos() - SCLast):length()
+                SCLast = SCP:pos()
+                SCGraph:pushArray(array(round(SCP:pos(),2),round(SCP:angles()),round(SCTrav,2)))
+                SCP:propSetVelocity(SCP:right()*-SCSpeed)
+                timer("sc",SCINT)
+                
+            }else{ #else, terminate the scan
+                
+                SCTrav += (SCP:pos() - SCLast):length()
+                SCGraph:pushArray(array(round(SCP:pos(),2),round(SCP:angles()),round(SCTrav,2)))
+                endSC()
+                SCProc = 2
+                
+            }
+            
+        }else{ #if derailed or stopped, terminate with a different code
+          
+            endSC()
+            SCProc = 3
+            
+        }
+        
+    }elseif(clk("reset")){
+        
+        reset()
+        
+    }elseif(clk("startsc")){ #After the scanner settles
+        
+        SCLast = SCP:pos()
+        SCGraph = table()
+        SCGraph:pushArray(array(round(SCP:pos(),2),round(SCP:angles()),SCTrav))
+        SCP:propSetVelocity(SCP:right()*-SCSpeed)
+        timer("sc",SCINT) #Start the recurring timer
+        SCP:setAlpha(255*VISIBLESCAN)
+        
+    }elseif(clk("freeze")){
+        
+        Head:propFreeze(1)
+        Head:constraintBreak(LastBogie)
+        
+    }elseif(clk("disconnect")){
+        
+        SCP:constraintBreak(Spawned[(ID-2):toString(),entity])
+        SCP:constraintBreak(LastBogie)
+        
+    }elseif(httpClk()){
+        
+        Data = httpData():explode("|")[1,string]:trim()
+        
+        if(Data == VERSION){
+            
+            printS("You're up to date!")
+            
+        }elseif(VERSION:toNumber() < Data:toNumber()){
+            
+            printS("Outdated version detected! Do .updates to get the link.")
+            holoEntity(1):soundPlay(0,0,"buttons/combine_button_locked.wav")
+            holoEntity(0):soundPlay(1,0,"vo/engineer_moveup01.mp3")
+            
+        }elseif(VERSION:toNumber() > Data:toNumber()){
+            
+            printS("This is a developer version. Do not distribute.")
+            
+        }
+        
+        stoptimer("timeout")
+        
+    }elseif(clk("timeout")){
+        
+        printS("Could not retrieve version number. Refresh the E2 to check again!")
+        holoEntity(1):soundPlay(0,0,"vo/engineer_negativevocalization01.mp3",0)
+        
+    }elseif(clk("tpcenter")){
+        
+        entity():setPos(vec(0,0,10))
+        
+    }
+    
+}
+
+if(Instr:count() & Chew > 1+(AddModels:count()/INFOPERMODEL)){
+    
+    if(Instr[1,table][1,string] == "sp" & safe()){ #If the current command input is .sp
+        
+        if(!LyrC){ #If it's the first iteration
+            
+            holoEntity(1):soundPlay(2,100,"ambient/computer_working2.wav",0)
+            soundPitch(2,250)
+            
+            if(holoEntity(0):parent():isValid()){
+                    
+                if(Mode == "5ft"){Acc = -90}else{Acc = 0}
+                
+                SetPos = Head:pos()
+                SetAng = ((round(((Head:angles():yaw()+ Acc+ 90)/180)*16)/16)*180)
+            
+                holoUnparent(0)
+                
+            }
+            
+            #Insert now has a blank instruction in it relative to the spawning mode type
+    
+            PoolTrack = ""
+            Tags = table()
+            LyrC = LyrX = LyrY = LyrZ = 1
+            LST = ""
+            Phase = 0
+            
+            for(X = 1, Instr[1,table][2,string]:explode(" "):count()-2){ #Ammend the input to be more streamlined
+                
+               LST = LST +  " " + Instr[1,table][2,string]:explode(" ")[X+2,string]
+            
+            }
+            
+            Instr[1,table][2,string] = LST:trim()
+            CommandStack:pushString(Time+" modified LST")
+            
+            Insert = table("spwn",Instr[1,table][4,vector]:x(),Instr[1,table][4,vector]:y(),Instr[1,table][4,vector]:z(),array(0))
+            
+        }
+        
+        if(LyrC){
+            
+            while(LyrC <= Instr[1,table][2,string]:explode(","):count() & safe()){ #While Counter 0 <= the number of comma-separated segments of the command
+                
+                if(!Phase){ #If it's the first part of the process
+                    
+                    Phase = LyrX = LyrY = LyrZ = 1
+                    NoDef = 0
+                    MdlTag = 1
+                    
+                    if(Instr[1,table][2,string]:explode(",")[LyrC,string]:find("mdltag")){#Account for Nodef and MDL
+                        
+                        MdlTag = 0
+                        NoDef = 1
+                        
+                    }elseif(Instr[1,table][2,string]:explode(",")[LyrC,string]:find("nodef")){ 
+                        
+                        NoDef = 1
+                        
+                    }
+                    
+                }
+                
+                if(Phase == 1){ #Phase 1: What are the Valid Tags?
+                    
+                    while(LyrX <= Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" "):count() & safe()){ #While Counter 1 <= the number of space-separated segments in the current comma segment
+                        
+                        if(Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" ")[LyrX,string] == ""){ #Skip if the tag is (somehow) empty
+                            
+                            LyrX++
+                            LyrY = 1
+                            TagsBefore = TagCount
+                            continue
+                            
+                        }
+                        
+                        while(LyrY <= TAGDATA:count()-MdlTag & safe()){ #While Counter 2 <= the number of potential tag blocks
+                            
+                            while(LyrZ <= TAGDATA[LyrY,array]:count() & safe()){ #While Counter 3 <= the tags in the current tag block
+                                
+                                if(TAGDATA[LyrY,array][LyrZ,string]:find(Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" ")[LyrX,string])){ #If this input is found within the currently selected tag in the tag block
+                                    
+                                    if(TAGDATA[LyrY,array][LyrZ,string] == "loaded" | TAGDATA[LyrY,array][LyrZ,string] == "empty"){ #Workaround for Invisiload
+                                        
+                                        Tags[toString(LyrY),array] = Tags[toString(LyrY),array]:add(array("invisiload"))
+                                        
+                                    }
+                                    
+                                    Tags[toString(LyrY),array] = Tags[toString(LyrY),array]:add(array(TAGDATA[LyrY,array][LyrZ,string])) #Add the tag to the Tags output
+                                    TagCount++
+                                    
+                                }
+                                
+                                LyrZ++
+                                 
+                            }
+                            
+                            if(LyrZ > TAGDATA[LyrY,array]:count()){ #Counter 3 terminator
+                                
+                                LyrY++
+                                LyrZ = 1
+                                
+                                
+                            }
+                            
+                        }
+                        
+                        if(LyrY > TAGDATA:count()-MdlTag){ #Counter 2 terminator
+                            
+                            if(TagCount == TagsBefore){ #If no tags were added to the list, print a minor error
+                                
+                                printS("Couldn't find a tag matching \"" + Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" ")[LyrX,string] + "\"")
+                                playsound("hmm")
+                                
+                            }
+                            
+                            LyrX++
+                            LyrY = 1
+                            TagsBefore = TagCount
+                            
+                        }
+                        
+                    }
+                    
+                    if(Tags:count() == 0 & LyrX > Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" "):count()){ #If no tags were selected overall when Counter 1 terminates
+        
+                        printS("No tags selected!") #Print a minor error, stop scanning, and reset things.
+                        endSC() 
+                        playsound("err")
+                        Phase = 0
+                        Instr:remove(1)
+                        CommandStack:pushString(Time+" finished SP via no tags selected")
+                        LyrX = LyrY = LyrZ = 1
+                        TagsBefore = TagCount = LyrC = 0
+                        break
+                        
+                    }elseif(LyrX > Instr[1,table][2,string]:explode(",")[LyrC,string]:explode(" "):count()){ #If we have found tags and terminated Counter 1, continue to Phase 2
+                    
+                        Phase = 2
+                        LyrX = LyrY = LyrZ = 1
+                        TagsBefore = TagCount = 0
+                        
+                        if(!NoDef){ #If !Nodef, apply default tags
+                            
+                            for(LyrY = 1, TAGDATA:count()-MdlTag){ #For every tag block
+                                
+                                if(!Tags[toString(LyrY),array]:count()){ #If tag block is uninhabited, populate with default tags
+                                    
+                                    if(LyrY == 2 & Mode != "2ft"){
+                                        
+                                        printS("No era specified! Forced era to \""+DEFAULTAGS[LyrY,array][1,string]+"\".")
+                                        Tags[toString(LyrY),array] = DEFAULTAGS[LyrY,array]
+                                        
+                                    }elseif(LyrY != 2 | Mode != "2ft"){
+                                        
+                                        Tags[toString(LyrY),array] = DEFAULTAGS[LyrY,array]
+                                        
+                                    }
+                                                
+                                }
+                                
+                            }
+                            
+                        }
+                        
+                        Tags[toString(Tags:count()+1),array] = array(Mode:lower())
+                        
+                        if(FUNC & MdlTag){ #Workaround for functional tag
+                        
+                            Tags[toString(6),array] = Tags[toString(6),array]:add(array("functional"))
+                            
+                        }
+                        
+                        TgKys = prunekeys(Tags)
+                        
+                        if(!DISPLAYTAGS){printS("Applied " + metacount(Tags) + " tags.")}else{printS("Applied " + metacount(Tags) + " tags. " + list(Tags))}
+                        
+                    }
+                    
+                }
+                
+                if(Phase == 2){ #Phase 2: What are the Valid Cars?
+                    
+                    while(LyrX <= MODELS:count()/INFOPERMODEL & safe()){ #While Counter 1 <= the number of car options
+            
+                        while(LyrY <= TgKys:count() & safe()){ #While Counter 2 <= the number of tag blocks
+            
+                            while(LyrZ <= Tags[TgKys[LyrY,string],array]:count() & safe()){ #While Counter 3 <= the number of tags in the tag block
+                                                        
+                                if(MODELS[LyrX*INFOPERMODEL-6,string]:find(Tags[TgKys[LyrY,string],array][LyrZ,string]) ||
+                                (TgKys[LyrY,string] == "11" && MODELS[LyrX*INFOPERMODEL-8,string]:explode("/")[MODELS[LyrX*INFOPERMODEL-8,string]:explode("/"):count(),string]:find(Tags[TgKys[LyrY,string],array][LyrZ,string])) ||
+                                (Tags[TgKys[LyrY,string],array][LyrZ,string] == TAGOVERRIDES[TgKys[LyrY,string]:toNumber(),string] && TAGOVERRIDES[TgKys[LyrY,string]:toNumber(),string] != "")){
+                                    
+                                    Flag = 1
+                                    break
+                                    
+                                }else{
+                                
+                                    LyrZ++
+                                    
+                                }
+                                
+                            }
+                            
+                            
+                            
+                            if(LyrZ > Tags[TgKys[LyrY,string],array]:count()){ #If no matching tags in that block were found and it ran for more than 0 iterations, skip this car
+                                
+                                Flag = -1
+                                break
+                                
+                            }elseif(Flag){ #If the system has found at least 1 tag, advance to the next tag block
+                                
+                                Flag = 0
+                                LyrZ = 1
+                                LyrY++
+                                
+                            }
+            
+                        }
+            
+                        if(LyrY > TgKys:count()){ #If Counter 2 is concluded without breaking:
+                            
+                            for(LyrZ = 1,Tags[toString(10),array]:count()){ #Search for load tags
+                                
+                                if(Tags[toString(10),array][LyrZ,string] == "loaded"){
+                                    
+                                    CarLoaded = 1
+                                    
+                                }
+                                
+                                if(Tags[toString(10),array][LyrZ,string] == "empty"){
+                                    
+                                    CarEmpty = 1
+                                    
+                                }
+                                
+                            }
+                            
+                            if((CarLoaded | (!CarEmpty & !CarLoaded)) & !MODELS[LyrX*INFOPERMODEL-(INFOPERMODEL-1)+2,string]:find("empty")){
+                            
+                                if(!PoolTrack:find(" " + LyrX+"-1 ")){ #If this car/load hasn't been found before, add it to the list!
+                              
+                                    Insert[5,array] = Insert[5,array]:add(array(Insert[5,array][1,number],vec2(LyrX,1)))
+                                    Insert[5,array][1,number] = Insert[5,array][1,number] + (MODELS[LyrX*INFOPERMODEL-(INFOPERMODEL-2),number]^(DELT))*LOADCHANCE
+                                    PoolTrack = PoolTrack + " " + LyrX+"-1 "
+                                    
+                                }
+                                
+                            }
+                            
+                            if((CarEmpty | (!CarEmpty & !CarLoaded)) & !MODELS[LyrX*INFOPERMODEL-(INFOPERMODEL-1)+2,string]:find("loaded")){
+                                
+                                if(!PoolTrack:find(" " + LyrX+"-0 ")){ #If this car/load hasn't been found before, add it to the list!
+                              
+                                    Insert[5,array] = Insert[5,array]:add(array(Insert[5,array][1,number],vec2(LyrX,0)))
+                                    Insert[5,array][1,number] = Insert[5,array][1,number] + (MODELS[LyrX*INFOPERMODEL-(INFOPERMODEL-2),number]^(DELT))*(1-LOADCHANCE)
+                                    PoolTrack = PoolTrack + " " + LyrX+"-0 "
+                                    
+                                }
+                                
+                            }
+                                
+                            LyrX++
+                            LyrY = 1
+                            
+                        }elseif(Flag == -1){ #If no tags have been found for this iteration and it wasn't finished early, skip the car
+                        
+                            LyrX++
+                            LyrY = 1
+                            LyrZ = 1
+                            Flag = 0
+                            
+                        }
+                        
+                    }
+                
+                    if(LyrX > MODELS:count()/INFOPERMODEL){ #If Counter 1 is concluded, reset everything
+                        
+                    
+                        LyrX = LyrY = LyrZ = 1
+                        LyrC++
+                        Phase = 0
+                        
+                    }
+                    
+                }
+                
+            }
+            
+            if(LyrC > Instr[1,table][2,string]:explode(","):count()){ #If Counter 0 is terminated, finalize the instructions
+                
+                Insert[5,array] = Insert[5,array]:add(array(Insert[5,array][1,number])) #Finish the randomizer block
+                
+                playsound("done")
+                
+                if(Insert[5,array]:count() > 2){ #If the tag bank has tags, success!
+                    
+                    printS("Found " + (Insert[5,array]:count()-2)/2 + " car variants matching searched tags.")
+                    Instr[1,table] = Insert
+                    CommandStack:pushString(Time+" added SPWN")
+                    
+                }else{ #Else, print an error
+                    
+                    printS("No cars exist with those tags! Do \".help tags\" to see what might have gone wrong.") 
+                    Instr:remove(1)
+                    endSC()
+                    CommandStack:pushString(Time+" exited SP via no tags 2")
+                    
+                }
+                
+                LyrC = 0
+                
+            }
+            
+        }
+        
+    }elseif(Instr[1,table][1,string] == "clean" & safe()){
+    
+        if((!rails(Head) & SPWNBHVIOR) & !FUNMODE){ #If it's derailed 
+                
+            playsound("err")
+            printS("Carspawner is not on the rails! Process aborted.")
+            Instr:remove(1)
+            Instr:remove(1)
+            CommandStack:pushString(Time+" removed 2 via norails")
+            
+        }else{
+            
+            local SCL = Instr[2,table][3,number]
+            local Br = 0
+        
+            for(X = 1,Spawned:count()){
+                
+                if(!Spawned[X:toString(),entity]:isValidPhysics()){
+                    
+                    printS("Removed entities detected! Please use .rem [number] instead of Z.")
+                    Instr:insertTable(2,table("rem",ceil((Spawned:count()-(X-1))/3),0,0))
+                    CommandStack:pushString(Time+" rem via clean")
+                    Br = 1
+                    break
+                    
+                }
+                
+            }
+            
+            if(SPWNBHVIOR & SCL){Instr:insertTable(2+Br,table("scan",SCL)),CommandStack:pushString(Time+" scan")}
+            
+            CommandStack:pushString(Time+" stock removal of clean")
+            Instr:remove(1)
+            
+        }
+        
+    }elseif(Instr[1,table][1,string] == "scan" & safe()){
+            
+        local I = Spawned[toString(ID-2),entity]
+        if(ID == 1){I = Head}
+        
+        Head:propFreeze(1)
+        SCP:propFreeze(0)
+         
+        SCLength = MAX  #Instr[1,table][2,number] * 10 #unimplemented: temporary fix for spacing bug
+        SCProc = 1
+        SCTrav = 0
+
+        enableConstraintUndo(0)
+        noCollide(SCP,I)
+        noCollide(SCP,LastBogie)
+        noCollideAll(SCP,0)
+        enableConstraintUndo(1)
+        
+        timer("disconnect",500)
+        
+        SCP:setPos(I:pos()+vec(0,0,5))
+        SCP:setAng(I:angles()-ang(0,calibogie(I:model())[4,number],0))
+        
+        ForeOffset = TotalTrainLength - ((modelLength(CarTs[(ID-1)/3,number])-MODELS[CarTs[(ID-1)/3,number]+3,vector4]:x())/2)*(I != Head)
+        
+        timer("startsc",150) #Starting the process
+        
+        CommandStack:pushString(Time+" scan end")
+        Instr:remove(1)
+    
+    }elseif(Instr[1,table][1,string] == "spwn" & safe()){
+        
+        if(!RandT){
+            
+            while(Buffer:count() < STACKSIZE & safe()){
+            
+                RandT = random(0.00001,Instr[1,table][5,array][1,number])
+                   
+                for(X = 1,(Instr[1,table][5,array]:count()-2)/2){
+                    
+                    if(Instr[1,table][5,array][(X*2)+2,number] > RandT){
+                        
+                        Buffer:pushVector2(vec2((Instr[1,table][5,array][X*2+1,vector2]:x()*INFOPERMODEL)-(INFOPERMODEL-1),Instr[1,table][5,array][X*2+1,vector2]:y()))
+                        break
+                        
+                    }
+                    
+                }
+                
+            }
+            
+            NextCar = findnext(TrainType)
+            
+            if(NextCar &  !(Same > TOOLONG & random() > ENDC)){
+                
+                RandT = Buffer[NextCar,vector2]:x()
+                TrainType[3,number] = Loaded = Buffer[NextCar,vector2]:y()
+                TrainType[1,string] = miniresolve(RandT)
+                Buffer:remove(NextCar)
+                
+            }else{
+                
+                Same = 0
+                local R = randint(1,Buffer:count())
+                RandT = Buffer[R,vector2]:x()
+                Loaded = Buffer[R,vector2]:y()
+                Buffer:remove(R)
+                TrainType = resolve(RandT):add(array(Buffer[R,vector2]:y()))
+                
+            }
+            
+        }
+        
+        StartID = ID
+        ID2 = 0
+    
+        if(SCTrav < (-ForeOffset + TotalTrainLength + Spacer*12 + modelLength(RandT))+100 & SPWNBHVIOR){
+            
+            if(SCProc == 3){
+            
+                printS("Reached the end of the valid track (scanner derailed or stopped)\nIf there's nothing in the way, try the command again.")
+                Instr:remove(1)
+                CommandStack:pushString(Time+" spwn endoftrack")
+                Buffer = array()
+                RandT = 0
+                
+            }elseif(SCProc == 2){
+                
+                #propDeleteAll()
+                print(SCTrav,-ForeOffset , TotalTrainLength , Spacer*12 , modelLength(RandT))
+                error("It should be impossible for a car to be outside the spawning area when the scanner is finished normally, right?")
+                
+            }
+            
+        }else{
+
+            if(Forced != ""){BogieData = calibogie(Forced)}else{BogieData = calibogie(getBogie(MODELS[RandT+2,string]))} #Set the bogie data
+            
+            B1 = locate(-ForeOffset + TotalTrainLength + Spacer*12 + (modelLength(RandT)-MODELS[RandT+3,vector4]:x())/2) #Get the bogie positions
+            B2 = locate(-ForeOffset + TotalTrainLength + Spacer*12 + (modelLength(RandT)-MODELS[RandT+3,vector4]:x())/2 + MODELS[RandT+3,vector4]:x())
+             
+            Dff = B2[1,vector] - B1[1,vector]
+            
+            SlopeAng = atan(Dff:z()/flat(Dff):length())
+            SlopeAxis = flat(Dff):rotateAroundAxis(vec(0,0,1),-90) #Calculate some other values
+            
+            local FramePos = B1[1,vector] + Dff/2 + vec(0,0,MODELS[RandT+3,vector4]:y()-Railhead+BogieData[3,number]):rotateAroundAxis(SlopeAxis,SlopeAng)
+            local FrameAng = flat(Dff):rotateAroundAxis(vec(0,0,1),MODELS[RandT+3,vector4]:z()+90+(randint(0,1)*180)):toAngle():rotateAroundAxis(SlopeAxis,SlopeAng)
+            local B1Pos = B2[1,vector]+vec(0,0,BogieData[2,number]-Railhead):rotateAroundAxis(SlopeAxis,SlopeAng)
+            local B1Ang = ang(0,B2[2,number]+BogieData[4,number],0):rotateAroundAxis(SlopeAxis,SlopeAng)
+            local B2Pos = B1[1,vector]+vec(0,0,BogieData[2,number]-Railhead):rotateAroundAxis(SlopeAxis,SlopeAng)
+            local B2Ang = ang(0,B1[2,number]+BogieData[4,number],0):rotateAroundAxis(SlopeAxis,SlopeAng)
+            
+            validate(FramePos,FrameAng,B1Pos,B1Ang,B2Pos,B2Ang) #Validate all the vars (to catch THAT bug)
+             
+            ID = ID + propCanCreate()
+            Frame = Spawned[toString(StartID),entity] = propSpawn(MODELS[RandT,string],FramePos,FrameAng,1)
+            noCollideAll(Frame,1)
+            Frame:setMass(50000)
+            ID2 = ID2 + !Frame:isValid()
+            
+            ID = ID + propCanCreate()
+            Bogie1 = Spawned[toString(StartID+1),entity] = propSpawn(BogieData[1,string],B1Pos,B1Ang,1)
+            Bogie1:setMass(50000)
+            ID2 = ID2 + !Bogie1:isValid()
+            
+            ID = ID + propCanCreate()
+            Bogie2 = Spawned[toString(StartID+2),entity] = propSpawn(BogieData[1,string],B2Pos,B2Ang,1)  
+            Bogie2:setMass(50000)
+            ID2 = ID2 + !Bogie2:isValid()
+            
+            if(ID2 & ID == StartID + 3){
+                
+                printS("Broken car detected! Spawning halted. This is probably because A: The server doesn't have the car model installed (do .addons for requirements) or B: The server has been running for longer than 12hrs, and addons have broken.")
+                Frame:propDelete()
+                Bogie1:propDelete()
+                Bogie2:propDelete()
+                
+                Spawned:remove(toString(StartID+2))
+                Spawned:remove(toString(StartID+1))
+                Spawned:remove(toString(StartID))
+                
+                ID = StartID
+                
+                LyrX = LyrY = LyrZ = 1
+                Phase = 0
+                Instr:remove(1)
+                CommandStack:pushString(Time+" spwn brokencar")
+                Buffer = array()
+                
+            }elseif(ID != StartID + 3){
+        
+                Frame:propDelete()
+                Bogie1:propDelete()
+                Bogie2:propDelete()
+                
+                Spawned:remove(toString(StartID+2))
+                Spawned:remove(toString(StartID+1))
+                Spawned:remove(toString(StartID))
+                
+                ID = StartID
+                
+            }else{
+            
+                Frame:soundPlay((ID%4)+5,100,"doors/heavy_metal_stop1.wav")
+                
+                CarTs[(ID-1)/3,number] = RandT
+                
+                axis(Bogie1,Bogie1:massCenterL(),Frame,Frame:toLocal(Bogie1:massCenter()+vec(0,0,10)))
+                
+                axis(Bogie2,Bogie2:massCenterL(),Frame,Frame:toLocal(Bogie2:massCenter()+vec(0,0,10)))
+                
+                local PrevBogie = Spawned[toString(StartID-2),entity]
+                
+                if(Bogie2:massCenter():distance(PrevBogie:massCenter()) < 400){
+            
+                    RopeID++
+                    
+                    Offset = (PrevBogie:toWorld(PrevBogie:massCenterL())-Bogie2:toWorld(Bogie2:massCenterL()))/
+                    (PrevBogie:toWorld(PrevBogie:massCenterL())-Bogie2:toWorld(Bogie2:massCenterL())):length()
+                    
+                    rope(RopeID,Bogie2,Bogie2:toLocal((Offset*50)+Bogie2:massCenter()),
+                    PrevBogie,PrevBogie:toLocal((-Offset*50)+PrevBogie:massCenter()),0,0,"xx",1)
+                    
+                }
+                
+                Frame:setMass(progress(Loaded,MODELS[RandT+8,number])*((3/5)*(WEIGHTMUL*907)))
+                Bogie1:setMass(progress(Loaded,MODELS[RandT+8,number])*((1/5)*(WEIGHTMUL*907)))
+                Bogie2:setMass(progress(Loaded,MODELS[RandT+8,number])*((1/5)*(WEIGHTMUL*907)))
+                
+                TotalTrainWeight = TotalTrainWeight + (Bogie1:mass() + Bogie2:mass() + Frame:mass())/WEIGHTMUL
+                
+                for(X = 1,MODELS[RandT+7,array]:count()){
+                    
+                    W = randint(MODELS[RandT+7,array][X,vector]:y(),MODELS[RandT+7,array][X,vector]:z())
+                     
+                    Frame:setBodygroup(MODELS[RandT+7,array][X,vector]:x(),W)
+                    if(Frame:getBodygroups(MODELS[RandT+7,array][X,vector]:x()) == 1){
+                        
+                        printS("Hidden bodygroup detected! Report this to Metaladon, if you will. " + MODELS[RandT+7,array][X,vector]:x() + W)
+                        
+                    }
+                    
+                }
+    
+                W = randint(1,WEATHERING:count()/INFOPERWEATHER)*INFOPERWEATHER
+                
+                for(X = 1,MODELS[RandT+4,array]:count()/2){
+                     
+                    Frame:setSubMaterial(MODELS[RandT+4,array][X*2,number],WEATHERING[W-(INFOPERWEATHER-MODELS[RandT+4,array][X*2-1,number]),string])
+                    
+                }
+                
+                Bogie1:propPhysicalMaterial("friction_00")
+                Bogie2:propPhysicalMaterial("friction_00")
+                    
+                Bogie1:setColor(BogieData[5,vector])
+                Bogie2:setColor(BogieData[5,vector])
+    
+                BogBody = bB(MODELS[RandT+2,string],MODELS[RandT+8,number],BogieData[7,array])
+                
+                for(X = 1,BogBody:count()/2){
+                    
+                    Bogie1:setBodygroup(BogBody[X*2-1,number],BogBody[X*2,number])
+                    Bogie2:setBodygroup(BogBody[X*2-1,number],BogBody[X*2,number])
+                    
+                }
+                
+                for(X = 1,BogieData[8,array]:count()/2){
+                    
+                    Bogie1:setSubMaterial(BogieData[8,array][X*2-1,number],BogieData[8,array][X*2,string])
+                    Bogie2:setSubMaterial(BogieData[8,array][X*2-1,number],BogieData[8,array][X*2,string])
+                    
+                }
+                
+                if(!MODELS[RandT+5,array]:count()){
+                    
+                    Frame:setColor(vec(255))
+                    
+                }else{
+                
+                    W = randint(1,MODELS[RandT+5,array]:count())
+                    
+                    local Base = COLORS[MODELS[RandT+5,array][W,number]*2-1,vector]
+                    local Shade = COLORS[MODELS[RandT+5,array][W,number]*2,vector]
+                    
+                    Frame:setColor(toRGB(vec(mod(random(Base:x(),Shade:x()),360),clamp(Base:y()+random(Shade:y(),-Shade:y()),0,1),clamp(Base:z()+random(Shade:z(),-Shade:z()),0,1))))
+                    
+                }
+                
+                Frame:setSkin(randint(MODELS[RandT+6,vector2]:x(),MODELS[RandT+6,vector2]:y()))
+                
+                TotalTrainLength += modelLength(RandT)
+                
+                Instr[1,table][2,number] = clamp(Instr[1,table][2,number]-1,0,MAX)
+                Instr[1,table][3,number] = clamp(Instr[1,table][3,number]-modelLength(RandT)/12,0,MAX)
+                Instr[1,table][4,number] = clamp(Instr[1,table][4,number]-((Bogie1:mass() + Bogie2:mass() + Frame:mass())/907)/WEIGHTMUL,0,MAX)
+                
+                if(!Instr[1,table][2,number] & !Instr[1,table][3,number] & !Instr[1,table][4,number]){
+                    
+                    Instr:remove(1)
+                    CommandStack:pushString(Time+" spwn completed")
+                    Buffer = array()
+                    endSC()
+                    
+                }
+                
+                RandT = 0
+                
+            }
+            
+        }
+    
+    }elseif(safe() & (Instr[1,table][1,string] == "rem")){
+    
+        if(!Instr[1,table][2,number] & !Instr[1,table][3,number] & !Instr[1,table][4,number]){
+            
+            endSC()
+            Instr:remove(1)
+            CommandStack:pushString(Time+" rem end odd")
+            
+        }else{
+                
+            TotalTrainLength -= modelLength(CarTs[(ID-1)/3,number])
+            TotalTrainWeight -= (Spawned[toString(ID-1),entity]:mass() + Spawned[toString(ID-2),entity]:mass() + Spawned[toString(ID-3),entity]:mass())/WEIGHTMUL
+            
+            if(TotalTrainLength < 1){
+                
+                SCLength -= Spacer*12
+                SCLength = SCLength > 0 ? SCLength : 0
+                Spacer = 0
+                TotalTrainLength = 0
+                
+            }
+            
+            Instr[1,table][2,number] = clamp(Instr[1,table][2,number]-1,0,MAX)
+            Instr[1,table][3,number] = clamp(Instr[1,table][3,number]-modelLength(CarTs[(ID-1)/3,number])/12,0,MAX)
+            Instr[1,table][4,number] = clamp(Instr[1,table][4,number]-((Spawned[toString(ID-3),entity]:mass() + Spawned[toString(ID-2),entity]:mass() + Spawned[toString(ID-1),entity]:mass())/WEIGHTMUL)/907,0,MAX)
+            
+            Spawned[toString(ID-1),entity]:propDelete()
+            Spawned[toString(ID-2),entity]:propDelete()
+            Spawned[toString(ID-3),entity]:propDelete()
+            Spawned:remove(toString(ID-1))
+            Spawned:remove(toString(ID-2))
+            Spawned:remove(toString(ID-3))
+            
+            if((!Instr[1,table][2,number] & !Instr[1,table][3,number] & !Instr[1,table][4,number]) | ID == 1){
+                
+                Instr:remove(1)
+                CommandStack:pushString(Time+" rem end even")
+                
+                ID = clamp(ID - 3,1,ID) 
+                endSC()
+                
+            }else{
+                
+                ID = clamp(ID - 3,1,ID) 
+                
+            }
+            
+        } 
+        
+    }elseif(safe() & Instr[1,table][1,string] == "spc"){
+        
+        Spacer = Spacer + Instr[1,table][2,number]
+        Spacer = (Spacer <= 0 ? 0 : Spacer) 
+        SCLength += Spacer*12
+        Instr:remove(1)
+        CommandStack:pushString(Time+" spc end")
+        
+    }elseif(safe() & Instr[1,table][1,string] == "mode"){
+    
+        local SetTo = determinebogie(Instr[1,table][2,string])
+            
+        if(SetTo == Head:model()){
+            
+            printS("Gauge is already set to "+Mode+".")
+            owner():soundPlay(3,100,"buttons/button16.wav",0)
+            Instr:remove(1)
+            CommandStack:pushString(Time+" mode already")
+            
+        }elseif(SetTo != ""){
+            
+            local Nmd = gaugeswitch(SetTo)
+                
+            if(Nmd != ""){
+                
+                LastBogie = Spawned["3",entity]
+                enableConstraintUndo(0)
+                noCollide(Head,LastBogie)
+                enableConstraintUndo(1)
+                Forced = ""
+                resetspawn()
+                Mode = Nmd
+                printS("Changed the gauge mode to "+Mode+", and reset spawn parameters.")
+                owner():soundPlay(3,100,"buttons/bell1.wav",0)
+                soundVolume(3,0.2)  
+                Instr:remove(1)
+                CommandStack:pushString(Time+" mode done")
+              
+            }
+            
+        }else{
+            
+            printS("Could not recognise gauge mode.")
+            Instr:remove(1)
+            CommandStack:pushString(Time+" mode bad")
+            owner():soundPlay(3,100,"buttons/combine_button_locked.wav",0)
+            soundVolume(3,0.2)
+            
+        }
+        
+    }elseif(safe() & Instr[1,table][1,string] == "respawn"){
+            
+        local SetTo = gaugeswitch(Instr[1,table][4,string])
+          
+        if(SetTo != ""){
+            
+            Forced = ""
+            resetspawn()
+            Mode = SetTo
+            
+            printS("Deleting all cars spawned by the carspawner.")
+            owner():soundPlay(3,100,"buttons/bell1.wav",0)
+            soundVolume(3,0.2)
+            Instr:remove(1)
+            CommandStack:pushString(Time+" respawn completed")
+          
+        }
+        
+    }elseif(safe() & Instr[1,table][1,string] == "restart"){
+            
+        if(Mode == "PHX"){St = 1}elseif(Mode == "RSG"){St = 2}elseif(Mode == "2ft"){St = 3}else{St = 4}
+        
+        holoPos(0,Head:toWorld(select(St,vec(0,70,-7),vec(0,70,-7),vec(0,38,12),vec(68,0,-16))))
+        holoAng(0,Head:toWorld(select(St,ang(0,0,-90),ang(0,0,-90),ang(0,0,-90),ang(0,-90,-90))))
+        holoParent(0,Head)
+        printS("Reset everything. Feel free to move the spawner!")
+        resetspawn()
+        Instr:remove(1)
+        CommandStack:pushString(Time+" restart completed")
+            
+    }elseif(safe() & Instr[1,table][1,string] == "flip"){
+            
+        if(Mode == "PHX"){St = 1}elseif(Mode == "RSG"){St = 2}elseif(Mode == "2ft"){St = 3}else{St = 4}
+        
+        holoPos(0,Head:toWorld(select(St,vec(0,70,-7),vec(0,70,-7),vec(0,38,12),vec(68,0,-16))))
+        holoAng(0,Head:toWorld(select(St,ang(0,0,-90),ang(0,0,-90),ang(0,0,-90),ang(0,-90,-90))))
+        holoParent(0,Head)
+        
+        LastBogie = Spawned["3",entity]
+        noCollide(LastBogie,Head)
+        resetspawn()
+        printS("Flipped the spawner to the opposite direction.")
+        
+        Head:setAng(ang(0,Head:angles():yaw()+180,0))
+        Head:setPos(Head:pos()+vec(0,0,5))
+        Head:propFreeze(0)
+        
+        timer("freeze",500)
+        CommandStack:pushString(Time+" flip completed")
+        Instr:remove(1)
+        
+    }elseif(safe() & Instr[1,table][1,string] == "goto"){
+        
+        if(Instr[1,table][2,vector] == vec(0)){
+            printS("Dismissed the E2. Bring it to your cursor with \".summon\""),noCollideAll(Head,1),Head:setAlpha(0),holoEntity(0):setAlpha(0)}else{
+            printS("Teleported the E2 to the designated location."),noCollideAll(Head,0),Head:setAlpha(255),Head:propFreeze(0),timer("freeze",500),holoEntity(0):setAlpha(255)
+        }
+        
+        if(Mode == "PHX"){St = 1}elseif(Mode == "RSG"){St = 2}elseif(Mode == "2ft"){St = 3}else{St = 4}
+        
+        holoPos(0,Head:toWorld(select(St,vec(0,70,-7),vec(0,70,-7),vec(0,38,12),vec(68,0,-16))))
+        holoAng(0,Head:toWorld(select(St,ang(0,0,-90),ang(0,0,-90),ang(0,0,-90),ang(0,-90,-90))))
+        holoParent(0,Head)
+        
+        Head:setPos(Instr[1,table][2,vector])
+        Head:setAng(Instr[1,table][3,angle])
+        resetspawn()
+        CommandStack:pushString(Time+" goto completed")
+        Instr:remove(1)
+        
+    }
+
+}
+
+Top = Instr[1,table][1,string]
+if(!Head:isValidPhysics()){SCP:propDelete(),Head:propDelete(),selfDestruct()}
